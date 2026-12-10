@@ -34,6 +34,8 @@ extractors or Tesseract OCR. Use the source installation for those optional rout
 Intel Macs and Windows/Linux ARM are not currently built: the project's Python
 3.13 and current PyTorch dependency must have native wheels before adding a target.
 Linux builds use Ubuntu 22.04; older glibc systems are not qualified.
+macOS builds use the standard `macos-latest` Apple Silicon runner and are checked
+on that OS; compatibility with earlier macOS versions is not established by CI.
 
 ## Trigger and reproduce a build
 

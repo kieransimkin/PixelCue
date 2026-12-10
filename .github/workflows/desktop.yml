@@ -20,7 +20,7 @@ jobs:
             target: windows-x86_64
           - os: ubuntu-22.04
             target: linux-x86_64
-          - os: macos-15
+          - os: macos-latest
             target: macos-arm64
     env:
       HF_HUB_OFFLINE: '1'
