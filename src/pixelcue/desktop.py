@@ -58,6 +58,12 @@ def self_test(destination: Path) -> int:
         image = destination / "synthetic.png"
         Image.new("RGB", (96, 64), "#236d9a").save(image)
         assert magic.from_file(str(image), mime=True) == "image/png"
+        library = getattr(magic, "libmagic", getattr(magic, "_libmagic", None))
+        receipt["libmagic"] = str(getattr(library, "_name", "unavailable"))
+        if getattr(sys, "frozen", False):
+            assert library is not None, "libmagic library identity is unavailable"
+            assert Path(library._name).resolve().is_relative_to(Path(sys._MEIPASS).resolve()), \
+                "libmagic was loaded from the host rather than the application bundle"
         assert analyse_image(image)["measurements"]
         receipt["checks"].append("libmagic, Pillow and PixelCue image measurement")
         context = mp.get_context("spawn")
@@ -77,11 +83,17 @@ def self_test(destination: Path) -> int:
         receipt["checks"].append("frozen multiprocessing spawn")
 
         from PySide6.QtCore import QTimer
+        from PySide6.QtGui import QFont, QFontDatabase, QFontInfo, QFontMetrics
         from PySide6.QtWidgets import QApplication
         from .gui import MainWindow
 
         app = QApplication.instance() or QApplication(["PixelCue"])
         app.setApplicationName("PixelCue")
+        preferred = {"win32": "Segoe UI", "linux": "DejaVu Sans", "darwin": "Helvetica"}[sys.platform]
+        assert preferred in QFontDatabase.families(), f"Native UI font is unavailable: {preferred}"
+        app.setFont(QFont(preferred, 10))
+        receipt["ui_font"] = QFontInfo(app.font()).family()
+        assert QFontMetrics(app.font()).inFontUcs4(ord("A")), "Qt cannot render basic UI text"
         window = MainWindow(startup_model_profile="smolvlm-256m")
         window.resize(1100, 760)
         window.show()
@@ -101,6 +113,7 @@ def self_test(destination: Path) -> int:
     except Exception as error:
         import traceback
         receipt["error"] = f"{type(error).__name__}: {error}"
+        receipt["traceback"] = traceback.format_exc()
         traceback.print_exc()
     (destination / "self-test.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return 0 if receipt["status"] == "passed" else 1

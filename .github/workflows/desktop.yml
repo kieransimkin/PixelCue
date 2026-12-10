@@ -50,9 +50,10 @@ jobs:
           echo "PIXELCUE_MODELS_DIR=$GITHUB_WORKSPACE/models" >> "$GITHUB_ENV"
           echo "HF_HOME=$GITHUB_WORKSPACE/models/.cache/huggingface" >> "$GITHUB_ENV"
           echo "TORCH_HOME=$GITHUB_WORKSPACE/models/.cache/torch" >> "$GITHUB_ENV"
+          echo "PIP_CACHE_DIR=$GITHUB_WORKSPACE/build/desktop/cache/pip" >> "$GITHUB_ENV"
       - name: Install Linux native packaging dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libmagic1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 desktop-file-utils
+        run: sudo apt-get update && sudo apt-get install -y libmagic1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 desktop-file-utils fonts-dejavu-core
       - name: Install macOS libmagic
         if: runner.os == 'macOS'
         run: brew install libmagic

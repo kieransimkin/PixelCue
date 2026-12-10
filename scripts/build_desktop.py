@@ -98,7 +98,8 @@ def magic_environment():
         env["PIXELCUE_MAGIC_DATABASE"] = "/usr/share/misc/magic.mgc"
     elif platform.system() == "Darwin":
         prefix = subprocess.check_output(["brew", "--prefix", "libmagic"], text=True).strip()
-        env["PIXELCUE_LIBMAGIC"] = str(Path(prefix) / "lib" / "libmagic.1.dylib")
+        # Match python-magic's lookup name, including on hosts without Homebrew.
+        env["PIXELCUE_LIBMAGIC"] = str(Path(prefix) / "lib" / "libmagic.dylib")
         env["PIXELCUE_MAGIC_DATABASE"] = str(Path(prefix) / "share" / "misc" / "magic.mgc")
     for key in ("PIXELCUE_LIBMAGIC", "PIXELCUE_MAGIC_DATABASE"):
         if key in env and not Path(env[key]).is_file():
@@ -119,6 +120,13 @@ def smoke(command, destination):
                PIXELCUE_MODELS_DIR=str(destination / "models"),
                HF_HOME=str(destination / "models" / ".cache" / "huggingface"),
                TORCH_HOME=str(destination / "models" / ".cache" / "torch"))
+    # Qt's offscreen plugin does not use the native desktop font database.
+    font_dir = {"Windows": Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Fonts",
+                "Linux": Path("/usr/share/fonts/truetype/dejavu"),
+                "Darwin": Path("/System/Library/Fonts")}[platform.system()]
+    if not font_dir.is_dir():
+        raise FileNotFoundError(f"Native smoke-test font directory is missing: {font_dir}")
+    env["QT_QPA_FONTDIR"] = str(font_dir)
     run(*command, "--self-test", destination, env=env, cwd=destination, timeout=240)
     receipt = json.loads((destination / "self-test.json").read_text(encoding="utf-8"))
     if receipt.get("status") != "passed" or receipt.get("version") != version() or not receipt.get("frozen"):

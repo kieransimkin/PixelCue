@@ -132,4 +132,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum --check SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "PixelCue $GITHUB_REF_NAME" --generate-notes
+          cat > release-notes.md <<'NOTES'
+          Desktop downloads: Windows x64 setup EXE, Linux x64 AppImage, and macOS Apple Silicon DMG. Python packages remain available through PyPI.
+
+          Windows installers are unsigned. macOS builds are ad-hoc signed and not notarized. Desktop builds use CPU PyTorch and default to SmolVLM 256M; selected model weights download on first use. CUDA/JoyCaption and DeepFace remain source-install options.
+
+          All three native artifacts pass installed-app launch checks and share the same source/version gate. Verify downloads against SHA256SUMS.txt. See the desktop installer guide in this release's source for details and platform limits.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "PixelCue $GITHUB_REF_NAME" --notes-file release-notes.md --generate-notes

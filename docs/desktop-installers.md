@@ -15,6 +15,12 @@ the existing Python wheel and source archive:
 *Generated process illustration. Download each workflow's evidence artifact for
 the actual main-window screenshot, launch receipt and resolved dependency list.*
 
+![PixelCue source application opening with the SmolVLM 256M selection and an empty scan](images/desktop-startup-windows.png)
+
+*Actual 0.9.5 source-app window captured on Windows with Qt's offscreen plugin
+and Segoe UI. No media was scanned. Installer-specific screenshots and launch
+receipts are retained separately by native CI.*
+
 Desktop builds bundle Python, Qt, CPU PyTorch, the model runtime, media readers,
 ThumbMoves, libmagic and its database. They select SmolVLM 256M by default; select
 another supported small model from the GUI or use `--model`. Checkpoints are not
@@ -62,6 +68,12 @@ process spawning and the actual Qt main window, saving `desktop.png` and
 `self-test.json`. These checks establish startup and packaging; they do not claim
 neural model accuracy, a complete real-media scan, GPU support or Gatekeeper trust.
 No video is necessary for this static installer and startup flow.
+
+The check also requires libmagic to load from inside the application bundle and
+checks basic text glyph availability. Offscreen screenshots use native OS fonts;
+they do not stand in for an attended desktop interaction test. Transformers'
+`kernels` dependency data is bundled explicitly: importing the installed lazy
+model classes exercises that data path before publication.
 
 ## Publication and integrity
 

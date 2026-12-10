@@ -10,7 +10,7 @@ resources = root / "build" / "desktop" / "resources"
 datas = [(str(resources), "resources")]
 binaries = []
 hidden = collect_submodules("pixelcue") + collect_submodules("thumbmoves")
-for package in ("transformers", "accelerate", "magic", "av"):
+for package in ("transformers", "accelerate", "kernels", "magic", "av"):
     data, binary, modules = collect_all(package)
     datas += data
     binaries += binary
