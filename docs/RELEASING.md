@@ -3,6 +3,17 @@
 PixelCue uses `vX.Y.Z` tags. The separate ThumbMoves package retains its
 `thumbmoves-vX.Y.Z` tags; publishing PixelCue does not republish ThumbMoves.
 
+![Native installers share the tested source and publication gate](images/desktop-release-flow.svg)
+
+*Generated pipeline diagram. See [desktop installer builds](desktop-installers.md)
+for native execution receipts, screenshots, signing status and supported targets.*
+
+The release workflow calls `desktop.yml` on pull requests, main and version tags.
+Windows x64 `.exe`, Linux x64 `.AppImage` and macOS arm64 `.dmg` builds must pass
+their installed-payload checks. The final artifacts job requires all three targets
+to match the same source commit/version and checksums before PyPI publication.
+GitHub then publishes the same installers, packages and combined checksum manifest.
+
 Update `pyproject.toml`, `src/pixelcue/__init__.py` and the changelog together.
 Run `python -m pytest`, `python -m build`, and
 `python scripts/pixelcue_release.py --dist dist` in a Python 3.13 checkout.

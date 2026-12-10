@@ -10,5 +10,7 @@ global-exclude __pycache__ *.py[cod] *.sqlite3 *.tsv
 
 recursive-include docs/branding *.svg *.png *.md
 include AGENTS.md CONTRIBUTING.md
+recursive-include packaging/desktop *.py *.spec *.iss *.desktop *.txt AppRun
+recursive-include docs/images *.svg
 
 recursive-include tests/fixtures *.jpg *.png

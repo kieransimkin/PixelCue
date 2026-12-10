@@ -39,10 +39,12 @@ def distributions(directory: Path, root: Path = ROOT) -> list[Path]:
     return validate_dist(
         directory, root, distribution="pixelcue", module="pixelcue", tag_pattern=SOURCE_VERSION,
         required_modules={f"pixelcue/{name}.py" for name in
-                          ("__init__", "main", "gui", "server", "service", "model", "analysis_store", "os_thumbnail",
+                          ("__init__", "main", "desktop", "gui", "server", "service", "model", "analysis_store", "os_thumbnail",
                            "visual_analysis", "visual_models", "visual_service", "visual_sequence", "visual_batch", "model_paths")},
         extra_sdist={"packages/thumbmoves/pyproject.toml", "packages/thumbmoves/src/thumbmoves/api.py",
-                     "scripts/pixelcue_release.py", "scripts/thumbmoves_release.py"},
+                     "scripts/pixelcue_release.py", "scripts/thumbmoves_release.py", "scripts/build_desktop.py",
+                     "packaging/desktop/PixelCue.spec", "packaging/desktop/windows.iss",
+                     "packaging/desktop/entrypoint.py", "packaging/desktop/AppRun"},
     )
 
 

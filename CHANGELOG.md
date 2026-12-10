@@ -1,3 +1,14 @@
+# 0.9.5 - 2026-12-10
+
+- Add native Windows x64 installer, Linux x64 AppImage and macOS Apple Silicon DMG
+  builds to PR validation and the existing tagged GitHub/PyPI release pipeline.
+- Gate publication on installed Qt/media/CPU-runtime/worker checks, exact source
+  identity and a complete checksum-verified three-platform asset set.
+- Give installed desktop apps writable model/cache storage and a small CPU-capable
+  default model; retain native launch receipts, GUI screenshots and dependency notices.
+- Exclude the CUDA-specific bitsandbytes dependency on macOS. No model weights,
+  private media or signing credentials are included in the desktop distributions.
+
 # 0.9.4 - 2026-11-25
 
 - Add persistent local live-frame sessions, latest-frame queues, bounded MJPEG
