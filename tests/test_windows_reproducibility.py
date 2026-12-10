@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
+import tempfile
 
 
-def test_pytest_temp_root_supports_atomic_io(tmp_path: Path) -> None:
+def test_pytest_temp_root_supports_atomic_io(tmp_path: Path, pytestconfig) -> None:
     marker = tmp_path / "marker.txt"
     renamed = tmp_path / "marker-renamed.txt"
     marker.write_text("pytest-temp-probe", encoding="utf-8")
@@ -16,6 +16,7 @@ def test_pytest_temp_root_supports_atomic_io(tmp_path: Path) -> None:
     renamed.unlink()
     assert not renamed.exists()
 
-    if os.name == "nt":
-        local_app_data = Path(os.environ["LOCALAPPDATA"]).resolve()
-        assert local_app_data == tmp_path.resolve() or local_app_data in tmp_path.resolve().parents
+    # Honour explicit project-local scratch directories as well as the OS
+    # default. LOCALAPPDATA is not necessarily the selected TEMP/--basetemp.
+    selected_root = pytestconfig.getoption("basetemp") or tempfile.gettempdir()
+    assert tmp_path.resolve().is_relative_to(Path(selected_root).resolve())

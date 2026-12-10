@@ -49,6 +49,8 @@ python scripts/build_desktop.py build
 
 The preflight writes, reads, atomically renames and cleans up a disposable file
 under the actual build/output parents. A permission failure stops the build.
+The atomic-I/O regression honours explicit `--basetemp` and `TEMP`/`TMP` roots,
+including project-local scratch directories on Windows.
 Outputs go to `desktop-dist/`, intermediates to `build/desktop/`. Builds never
 download model weights, and native checks force Hugging Face offline mode.
 
