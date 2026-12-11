@@ -1,3 +1,13 @@
+# 0.10.0 - 2026-12-11
+
+- Add a local image eyedropper with exact decoded source pixels, keyboard and
+  coordinate selection, copy buttons, explicit alpha and shared EXIF/ICC handling.
+- Add strict RGB/RGBA and shorthand/full HEX conversion through Python, JSON CLI
+  commands, the desktop window and two discoverable local HTTP routes.
+- Reuse the bounded decoder while preserving existing palette-analysis output.
+  Include synthetic edge-case, GUI interaction, service and packaging checks,
+  a real interface screenshot and a reproducible model-free demonstration.
+
 # 0.9.5 - 2026-12-10
 
 - Add native Windows x64 installer, Linux x64 AppImage and macOS Apple Silicon DMG

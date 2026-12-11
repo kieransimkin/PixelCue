@@ -1,0 +1,47 @@
+{
+  "schema": "pixelcue.image-colors/1",
+  "source": {
+    "name": "color-picker-fixture.png",
+    "sha256": "dae8eada31ed4ce97ad50ff6546dc1c8a840fbb06e0156ce368fdc9cad194df4",
+    "bytes": 4386,
+    "dimensions": [
+      1200,
+      600
+    ],
+    "format": "PNG",
+    "source_mode": "RGBA",
+    "frames": 1,
+    "color_handling": "assumed sRGB; no embedded ICC profile",
+    "notes": []
+  },
+  "coordinate_space": "zero-based EXIF-oriented source pixels; x right, y down",
+  "sampling": "decoded 8-bit sRGB pixels; no resize or palette averaging",
+  "samples": [
+    {
+      "x": 209,
+      "y": 299,
+      "rgb": [
+        51,
+        107,
+        135
+      ],
+      "rgba": [
+        51,
+        107,
+        135,
+        255
+      ],
+      "hex": "#336b87",
+      "hexa": "#336b87ff",
+      "alpha": 1.0,
+      "css_rgb": "rgb(51, 107, 135)",
+      "css_rgba": "rgba(51, 107, 135, 1.000000)"
+    }
+  ],
+  "limits": [
+    "Decoded pixels can differ from file encodings and display appearance.",
+    "Uncomposited RGB under transparent alpha is not visible colour.",
+    "Invalid ICC profiles are explicitly provisional; first frame only."
+  ],
+  "qt_click_selected_hex": "#336b87"
+}

@@ -133,6 +133,12 @@ def smoke(command, destination):
     receipt = json.loads((destination / "self-test.json").read_text(encoding="utf-8"))
     if receipt.get("status") != "passed" or receipt.get("version") != version() or not receipt.get("frozen"):
         raise ValueError(f"Installed application did not pass its source-bound frozen check: {receipt}")
+    colors = receipt.get("color_tools", {})
+    if (colors.get("picked_rgba") != [35, 109, 154, 255] or
+            colors.get("converted_rgba") != [170, 187, 204, 136] or
+            colors.get("menu_triggered") is not True or
+            not (destination / "color-tools.png").is_file()):
+        raise ValueError("Installed application did not verify the exact colour picker and converter")
 
 
 def windows_installer():

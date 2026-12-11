@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pixelcue"
-version = "0.9.5"
+version = "0.10.0"
 description = "Local visual-media tagging and image analysis with selectable models, inspectable measurements and a REST service. https://kieransimkin.co.uk/"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
@@ -46,6 +46,8 @@ dev = ["opencv-python-headless>=4.10,<5", "pytest>=8", "httpx2>=2,<3", "python-s
 [project.scripts]
 pixelcue = "pixelcue.main:main"
 pixelcue-server = "pixelcue.server:main"
+pixelcue-color = "pixelcue.color_tools:main"
+pixelcue-color-picker = "pixelcue.color_picker:main"
 
 [project.urls]
 Homepage = "https://kieransimkin.co.uk/"

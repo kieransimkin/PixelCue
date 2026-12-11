@@ -98,15 +98,37 @@ def self_test(destination: Path) -> int:
         window.resize(1100, 760)
         window.show()
         rendered = []
+        capture_errors = []
 
         def capture():
-            rendered.append(window.grab().save(str(destination / "desktop.png")))
-            window.close()
-            app.quit()
+            try:
+                window.color_picker_action.trigger()
+                assert len(window.color_picker_windows) == 1
+                picker = window.color_picker_windows[0]
+                assert picker.load_image(image)
+                picker.select_pixel(2, 3)
+                picked = picker.current["rgba"]
+                assert picked == [35, 109, 154, 255]
+                picker.convert_input.setText("#abc8")
+                picker.convert_input_value()
+                converted = picker.current["rgba"]
+                assert converted == [170, 187, 204, 136]
+                app.processEvents()
+                assert picker.grab().save(str(destination / "color-tools.png"))
+                receipt["color_tools"] = {"picked_rgba": picked, "converted_rgba": converted,
+                    "menu_triggered": True, "screenshot": "color-tools.png"}
+                receipt["checks"].append("installed menu, exact pixel picking and HEX conversion")
+                rendered.append(window.grab().save(str(destination / "desktop.png")))
+            except Exception as error:
+                capture_errors.append(f"{type(error).__name__}: {error}")
+            finally:
+                window.close()
+                app.quit()
 
         QTimer.singleShot(500, capture)
         QTimer.singleShot(15000, app.quit)
         assert app.exec() == 0
+        assert not capture_errors, "; ".join(capture_errors)
         assert rendered == [True], "Qt did not render and save the application window"
         receipt["checks"].append("actual Qt main window and screenshot")
         receipt["status"] = "passed"

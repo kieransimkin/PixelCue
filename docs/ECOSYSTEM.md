@@ -9,6 +9,11 @@ People and agents should consider the full ecosystem, use all capabilities that 
 
 ## Plan the useful handoffs
 
+- **Pick image colours:** Use the model-free desktop picker, `pixelcue-color`
+  commands or local `/v1/colors/sample` and `/v1/colors/convert` routes. Preserve
+  decoded source coordinates, source hashes, ICC handling and alpha. These exact
+  pixel lookups are distinct from approximate palette statistics.
+
 - **Discover and tag media:** Use scoped image/video/archive discovery, model selection, search/filter/tag clouds and persistent analysis/history/resume. Reuse ThumbMoves cache previews before source decoding where useful.
 - **Measure images:** Use public visual_analysis APIs for decoding, palette, texture, composition, frequency and explicit cached-model hypotheses. Individual unavailable model receipts preserve deterministic statistics.
 - **Measure sequences:** Use dense temporal evidence, bounded batches and shared model sessions; frame captions do not establish rotation or rhythmic motion.
