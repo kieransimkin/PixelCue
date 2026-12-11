@@ -109,3 +109,7 @@ On a headless host without usable system fonts, add `--font /local/font.ttf` to
 the demonstration command. The font is used for the capture and is not packaged.
 Linux Qt tests also need system EGL/OpenGL libraries (`libegl1` and `libopengl0`
 on Ubuntu). The release test job installs these before importing QtTest.
+Native installer checks open the picker from the actual bundled application's
+Tools menu, sample the synthetic source pixel, convert shorthand HEX with alpha,
+and retain a separate `color-tools.png` capture. Publication requires these
+installed-app results on Windows, Linux and macOS alongside the main-window checks.
