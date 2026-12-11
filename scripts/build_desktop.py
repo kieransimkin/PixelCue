@@ -8,10 +8,12 @@ import json
 import os
 from pathlib import Path
 import platform
+import plistlib
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 from pixelcue_release import version
@@ -177,6 +179,23 @@ def linux_appimage():
     return installer
 
 
+def detach_dmg(mount):
+    """Release only our read-only test image, allowing transient OS file handles."""
+    for attempt in range(3):
+        result = subprocess.run(["hdiutil", "detach", str(mount)], check=False)
+        if result.returncode == 0:
+            break
+        if result.returncode != 16:  # Resource busy; preserve other errors.
+            result.check_returncode()
+        time.sleep(attempt + 1)
+    else:
+        run("hdiutil", "detach", "-force", mount)
+    info = plistlib.loads(subprocess.check_output(["hdiutil", "info", "-plist"]))
+    if any(entity.get("mount-point") == str(mount)
+           for image in info.get("images", []) for entity in image.get("system-entities", [])):
+        raise RuntimeError("PixelCue test disk image is still mounted")
+
+
 def macos_dmg():
     stage = WORK / "dmg"
     stage.mkdir(exist_ok=True)
@@ -193,7 +212,7 @@ def macos_dmg():
         run("codesign", "--verify", "--deep", "--strict", mount / "PixelCue.app")
         smoke([str(executable)], WORK / "evidence" / "dmg")
     finally:
-        run("hdiutil", "detach", mount)
+        detach_dmg(mount)
     return installer
 
 

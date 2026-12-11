@@ -2,6 +2,8 @@
 from pathlib import Path
 import json
 import os
+import plistlib
+import subprocess
 import sys
 
 import pytest
@@ -92,3 +94,42 @@ def test_installed_app_uses_writable_owning_data_and_preserves_overrides(tmp_pat
     configure_runtime()
     assert os.environ["PIXELCUE_MODELS_DIR"] == str(tmp_path / "custom")
     assert os.environ["PIXELCUE_TAGGER_MODEL"] == "joycaption"
+
+
+def test_dmg_cleanup_retries_transient_busy_handles(tmp_path, monkeypatch):
+    results = iter([16, 16, 0])
+    calls = []
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, next(results))
+    monkeypatch.setattr(desktop.subprocess, "run", fake_run)
+    monkeypatch.setattr(desktop.subprocess, "check_output", lambda *a, **k: plistlib.dumps({"images": []}))
+    monkeypatch.setattr(desktop.time, "sleep", lambda delay: None)
+    desktop.detach_dmg(tmp_path)
+    assert len(calls) == 3
+    assert all(command == ["hdiutil", "detach", str(tmp_path)] for command in calls)
+
+
+def test_dmg_cleanup_preserves_fatal_errors(tmp_path, monkeypatch):
+    calls = []
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 1)
+    monkeypatch.setattr(desktop.subprocess, "run", fake_run)
+    with pytest.raises(subprocess.CalledProcessError):
+        desktop.detach_dmg(tmp_path)
+    assert len(calls) == 1
+
+
+def test_dmg_cleanup_verifies_forced_detach(tmp_path, monkeypatch):
+    calls = []
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0 if "-force" in command else 16)
+    monkeypatch.setattr(desktop.subprocess, "run", fake_run)
+    monkeypatch.setattr(desktop.time, "sleep", lambda delay: None)
+    monkeypatch.setattr(desktop.subprocess, "check_output", lambda *a, **k: plistlib.dumps({
+        "images": [{"system-entities": [{"mount-point": str(tmp_path)}]}]}))
+    with pytest.raises(RuntimeError, match="still mounted"):
+        desktop.detach_dmg(tmp_path)
+    assert calls[-1] == ["hdiutil", "detach", "-force", str(tmp_path)]

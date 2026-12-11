@@ -98,6 +98,10 @@ Download the manifest alongside an asset and verify it with `sha256sum --check`
   authorised certificates and a separately configured signing/notarization route.
 - If FUSE is unavailable, run the Linux file with `--appimage-extract-and-run`.
   CI checks that route directly.
+- macOS may retain transient handles after the mounted app exits. Cleanup retries
+  resource-busy unmounts, then force-detaches only this job's read-only test image,
+  and verifies it is absent from the mounted-image inventory. Other detach errors
+  fail directly.
 - A failed native build or launch blocks publication; successful Python packaging
   alone does not qualify the desktop release. Review the retained launch JSON,
   screenshot and PyInstaller warnings before retrying a failed job.
