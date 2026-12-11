@@ -1,0 +1,94 @@
+name: PixelCue desktop installers
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }} installer
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: windows-x86_64
+          - os: ubuntu-22.04
+            target: linux-x86_64
+          - os: macos-latest
+            target: macos-arm64
+    env:
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Preflight project-local build directories
+        run: python scripts/build_desktop.py preflight
+      - name: Keep build and model caches inside the checkout
+        run: |
+          mkdir -p build/desktop/tmp build/desktop/cache models/.cache
+          echo "TMPDIR=$GITHUB_WORKSPACE/build/desktop/tmp" >> "$GITHUB_ENV"
+          echo "TMP=$GITHUB_WORKSPACE/build/desktop/tmp" >> "$GITHUB_ENV"
+          echo "TEMP=$GITHUB_WORKSPACE/build/desktop/tmp" >> "$GITHUB_ENV"
+          echo "PYINSTALLER_CONFIG_DIR=$GITHUB_WORKSPACE/build/desktop/cache" >> "$GITHUB_ENV"
+          echo "PIXELCUE_MODELS_DIR=$GITHUB_WORKSPACE/models" >> "$GITHUB_ENV"
+          echo "HF_HOME=$GITHUB_WORKSPACE/models/.cache/huggingface" >> "$GITHUB_ENV"
+          echo "TORCH_HOME=$GITHUB_WORKSPACE/models/.cache/torch" >> "$GITHUB_ENV"
+          echo "PIP_CACHE_DIR=$GITHUB_WORKSPACE/build/desktop/cache/pip" >> "$GITHUB_ENV"
+      - name: Install Linux native packaging dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libmagic1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 desktop-file-utils fonts-dejavu-core
+      - name: Install macOS libmagic
+        if: runner.os == 'macOS'
+        run: brew install libmagic
+      - name: Install CPU PyTorch on Windows and Linux
+        if: runner.os != 'macOS'
+        run: python -m pip install 'torch==2.15.0' --index-url https://download.pytorch.org/whl/cpu
+      - name: Install native macOS PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install 'torch==2.15.0'
+      - name: Install the exact checked-out application and packaging tools
+        run: |
+          python -m pip install -r packaging/desktop/build-requirements.txt
+          python -m pip install ./packages/thumbmoves
+          python -m pip install '.[sequence]' 'transformers==5.27.0' 'PySide6==6.12.1'
+          python -m pip check
+      - name: Build and exercise the installed desktop application offline
+        run: python scripts/build_desktop.py build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pixelcue-installer-${{ matrix.target }}
+          path: desktop-dist/*
+          if-no-files-found: error
+          compression-level: 0
+      - name: Retain native launch receipts and actual GUI screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pixelcue-desktop-evidence-${{ matrix.target }}
+          path: |
+            build/desktop/evidence/**/*.json
+            build/desktop/evidence/**/*.png
+            build/desktop/resources/dependencies.json
+            build/desktop/pyinstaller/**/warn-*.txt
+          if-no-files-found: warn
+      - name: Record completion assessment
+        if: always()
+        run: |
+          echo 'Blogworthiness: FAIL. Routine installer build replay; this job retains the actual build result, launch receipt and GUI image. Feature-level editorial assessment belongs to the source change.' >> "$GITHUB_STEP_SUMMARY"

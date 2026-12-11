@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pixelcue-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -34,7 +38,7 @@ jobs:
       - name: Verify tagged source identity
         if: startsWith(github.ref, 'refs/tags/v')
         run: python scripts/pixelcue_release.py --tag "$GITHUB_REF_NAME"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pixelcue-dist
           path: dist/*
@@ -43,9 +47,48 @@ jobs:
         if: always()
         run: |
           echo 'Blogworthiness: FAIL. Routine model-free test and package replay; source evidence is this CI job and its retained distributions.' >> "$GITHUB_STEP_SUMMARY"
+  desktop:
+    needs: verify
+    uses: ./.github/workflows/desktop.yml
+
+  artifacts:
+    name: Verify complete release assets
+    needs: [verify, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          name: pixelcue-dist
+          path: release-dist
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pixelcue-installer-*
+          merge-multiple: true
+          path: release-dist
+      - name: Verify every platform against the same tested source and seal checksums
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          python scripts/pixelcue_release.py --dist release-dist
+          python scripts/build_desktop.py validate --directory release-dist --commit "$SOURCE_COMMIT"
+          python -c 'from pathlib import Path; import hashlib; p=Path("release-dist"); files=sorted(f for f in p.iterdir() if f.is_file() and not f.name.startswith("SHA256SUMS")); (p/"SHA256SUMS.txt").write_text("".join(hashlib.file_digest(f.open("rb"),"sha256").hexdigest()+"  "+f.name+"\n" for f in files),encoding="utf-8")'
+          (cd release-dist && sha256sum --check SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pixelcue-release-assets
+          path: release-dist/*
+          if-no-files-found: error
+          compression-level: 0
+
   pypi:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: verify
+    needs: artifacts
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -59,9 +102,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          name: pixelcue-dist
+          name: pixelcue-release-assets
           path: dist
       - name: Verify exact tested distributions before publishing
         run: |
@@ -75,16 +118,25 @@ jobs:
           packages-dir: pypi-dist/
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [verify, pypi]
+    needs: [artifacts, pypi]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          name: pixelcue-dist
+          name: pixelcue-release-assets
           path: dist
       - name: Publish tested packages and checksums
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "PixelCue $GITHUB_REF_NAME" --generate-notes
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS.txt)
+          cat > release-notes.md <<'NOTES'
+          Desktop downloads: Windows x64 setup EXE, Linux x64 AppImage, and macOS Apple Silicon DMG. Python packages remain available through PyPI.
+
+          Windows installers are unsigned. macOS builds are ad-hoc signed and not notarized. Desktop builds use CPU PyTorch and default to SmolVLM 256M; selected model weights download on first use. CUDA/JoyCaption and DeepFace remain source-install options.
+
+          All three native artifacts pass installed-app launch checks and share the same source/version gate. Verify downloads against SHA256SUMS.txt. See the desktop installer guide in this release's source for details and platform limits.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "PixelCue $GITHUB_REF_NAME" --notes-file release-notes.md --generate-notes

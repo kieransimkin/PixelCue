@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PixelCue
+Comment=Local visual media tagging and analysis by Kieran Simkin
+Exec=PixelCue %F
+Icon=pixelcue
+Terminal=false
+Categories=Graphics;Photography;

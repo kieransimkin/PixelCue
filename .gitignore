@@ -19,6 +19,7 @@ env/
 # Packaging/build output
 build/
 dist/
+desktop-dist/
 *.egg-info/
 *.egg
 

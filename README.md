@@ -1,5 +1,21 @@
 # PixelCue
 
+## Desktop installers
+
+Tagged releases build a **Windows x64 installer (.exe)**, **Linux x64 AppImage**
+and **macOS Apple Silicon disk image (.dmg)** alongside the Python packages.
+Native CI installs or mounts each artifact and checks the actual Qt window,
+media dependencies and worker startup before publication. Downloads and global
+SHA-256 checksums are on [GitHub Releases](https://github.com/kieransimkin/PixelCue/releases).
+Desktop builds include Python and the CPU model runtime, default to SmolVLM 256M,
+and download selected weights only on first use. CUDA/DeepFace remain source-install
+options. Windows installers are unsigned; macOS builds are ad-hoc signed and not
+notarized. See [installation, CI/CD and platform limits](docs/desktop-installers.md).
+
+![PixelCue native installer release flow](docs/images/desktop-release-flow.svg)
+
+*Generated build-process diagram; CI evidence artifacts retain actual GUI screenshots.*
+
 ## Fast image/video tools and specialised models
 
 `python -m pixelcue.media_analysis IMAGE_OR_VIDEO --models rtdetr mobilenet layout ocr`
