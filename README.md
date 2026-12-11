@@ -24,9 +24,9 @@ keyboard selection, source coordinates, copy buttons and strict RGB/HEX conversi
 `pixelcue-color` provides JSON commands, and the local HTTP service exposes
 `/v1/colors/sample` and `/v1/colors/convert`. Source hashes, EXIF orientation,
 ICC handling and alpha remain explicit. No model download or image upload is needed.
-See the [colour-tool contract and runnable demonstration](docs/color-tools.md).
+See the [colour-tool contract and runnable demonstration](https://github.com/kieransimkin/PixelCue/blob/8308c75a2536d0c6dc11a2fd625ca5d8d591a573/docs/color-tools.md).
 
-![Actual PixelCue colour picker selecting a synthetic source pixel](docs/images/color-picker.png)
+![Actual PixelCue colour picker selecting a synthetic source pixel](https://raw.githubusercontent.com/kieransimkin/PixelCue/8308c75a2536d0c6dc11a2fd625ca5d8d591a573/docs/images/color-picker.png)
 
 ## Fast image/video tools and specialised models
 
