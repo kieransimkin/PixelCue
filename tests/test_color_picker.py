@@ -23,6 +23,22 @@ def test_scaled_letterbox_edges_and_fractional_display_coordinates():
     assert source_coordinate(10, 25, rect, 3000, 2000) is None
 
 
+def test_main_window_menu_opens_model_free_picker_and_closes_it(app):
+    from pixelcue.gui import MainWindow
+    window = MainWindow()
+    try:
+        window.color_picker_action.trigger()
+        app.processEvents()
+        assert window.worker is None
+        assert len(window.color_picker_windows) == 1
+        assert window.color_picker_windows[0].sampler is None
+        assert window.color_picker_windows[0].isVisible()
+    finally:
+        window.close()
+        app.processEvents()
+    assert all(not picker.isVisible() for picker in window.color_picker_windows)
+
+
 def test_real_gui_click_keyboard_copy_and_conversion(app, tmp_path):
     path = tmp_path / 'fixture.png'
     image = Image.new('RGBA', (2, 2), (255, 0, 0, 255))

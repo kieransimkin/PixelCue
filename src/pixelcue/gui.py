@@ -468,6 +468,11 @@ class MainWindow(QMainWindow):
         self.records = {}
         self.tag_windows: list[TagItemsWindow] = []
         self.face_cluster_windows: list[FaceClusterWindow] = []
+        self.color_picker_windows: list[QMainWindow] = []
+        self.color_picker_action = self.menuBar().addMenu("&Tools").addAction(
+            "Image colour picker and RGB/HEX"
+        )
+        self.color_picker_action.triggered.connect(self.open_color_picker)
         self.face_clusters: list[dict] = []
         self.tag_buttons: dict[str, QPushButton] = {}
         self.face_cluster_buttons: dict[str, FaceClusterButton] = {}
@@ -756,6 +761,13 @@ class MainWindow(QMainWindow):
         win = FaceClusterWindow(cluster, self.thumbs, self.path_tags, None)
         win.setAttribute(Qt.WA_DeleteOnClose, True)
         self._track_top_level_window(self.face_cluster_windows, win)
+        win.show()
+
+    def open_color_picker(self):
+        from .color_picker import ColorPickerWindow
+        win = ColorPickerWindow()
+        win.setAttribute(Qt.WA_DeleteOnClose, True)
+        self._track_top_level_window(self.color_picker_windows, win)
         win.show()
 
     def on_record(self, path: str, rec: object):
@@ -1068,6 +1080,8 @@ class MainWindow(QMainWindow):
                 QMessageBox.critical(self, "Could not save TSV", str(e))
 
     def closeEvent(self, event):
+        for window in tuple(self.color_picker_windows):
+            window.close()
         if self.worker and self.worker.isRunning():
             self.worker.request_stop()
             self.worker.wait(3000)

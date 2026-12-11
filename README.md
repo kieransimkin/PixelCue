@@ -18,7 +18,8 @@ notarized. See [installation, CI/CD and platform limits](docs/desktop-installers
 ## Local image colour picker and RGB/HEX tools
 
 Pick exact decoded source pixels with `pixelcue-color-picker artwork.png` or
-`pixelcue --color-picker artwork.png`. The model-free window supports click and
+`pixelcue --color-picker artwork.png`, or open **Tools → Image colour picker and RGB/HEX**
+in the normal app. The model-free window supports click and
 keyboard selection, source coordinates, copy buttons and strict RGB/HEX conversion.
 `pixelcue-color` provides JSON commands, and the local HTTP service exposes
 `/v1/colors/sample` and `/v1/colors/convert`. Source hashes, EXIF orientation,

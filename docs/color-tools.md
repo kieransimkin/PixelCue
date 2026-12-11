@@ -12,6 +12,9 @@ conversion, not model accuracy or a scan of a private photograph.
 
 ## Desktop
 
+In the normal PixelCue window, choose **Tools → Image colour picker and RGB/HEX**.
+Opening this window does not start a media scan or load a tagging model.
+
 ```sh
 pixelcue-color-picker artwork.png
 # The existing application entry point also accepts this mode:
