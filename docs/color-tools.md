@@ -104,3 +104,5 @@ these discrete selection states; the screenshot and runnable example retain
 the behaviour without suggesting an animated feature or measured frame cadence.
 On a headless host without usable system fonts, add `--font /local/font.ttf` to
 the demonstration command. The font is used for the capture and is not packaged.
+Linux Qt tests also need system EGL/OpenGL libraries (`libegl1` and `libopengl0`
+on Ubuntu). The release test job installs these before importing QtTest.
