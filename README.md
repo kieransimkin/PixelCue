@@ -15,6 +15,17 @@ notarized. See [installation, CI/CD and platform limits](docs/desktop-installers
 ![PixelCue native installer release flow](docs/images/desktop-release-flow.svg)
 
 *Generated build-process diagram; CI evidence artifacts retain actual GUI screenshots.*
+## Local image colour picker and RGB/HEX tools
+
+Pick exact decoded source pixels with `pixelcue-color-picker artwork.png` or
+`pixelcue --color-picker artwork.png`. The model-free window supports click and
+keyboard selection, source coordinates, copy buttons and strict RGB/HEX conversion.
+`pixelcue-color` provides JSON commands, and the local HTTP service exposes
+`/v1/colors/sample` and `/v1/colors/convert`. Source hashes, EXIF orientation,
+ICC handling and alpha remain explicit. No model download or image upload is needed.
+See the [colour-tool contract and runnable demonstration](docs/color-tools.md).
+
+![Actual PixelCue colour picker selecting a synthetic source pixel](docs/images/color-picker.png)
 
 ## Fast image/video tools and specialised models
 

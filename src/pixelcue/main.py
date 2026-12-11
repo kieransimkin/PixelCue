@@ -5,12 +5,16 @@ import sys
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
-from .cli import model_profile_from_argv, startup_path_from_argv
-from .gui import MainWindow
 from .logging_utils import install_unraisable_hook, log_event
 
 
 def main() -> int:
+    if "--color-picker" in sys.argv[1:]:
+        from .color_picker import main as color_main
+        return color_main([arg for arg in sys.argv[1:] if arg != "--color-picker"])
+    from .cli import model_profile_from_argv, startup_path_from_argv
+    from .gui import MainWindow
+
     install_unraisable_hook()
     log_event("main", "start", "PixelCue application starting")
 

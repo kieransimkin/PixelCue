@@ -11,7 +11,7 @@ import socketio
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from . import __version__
 from .model import DEFAULT_TAGGER_PROFILE, TAGGER_PROFILES
@@ -19,6 +19,7 @@ from .service import KeywordExtractionService, UnsupportedMediaError
 from .visual_service import VisualAnalysisService
 from .media_analysis import analyse_media
 from .visual_models import PROFILES
+from .color_tools import convert_color, sample_colors
 
 
 class KeywordRequest(BaseModel):
@@ -41,6 +42,18 @@ class AnalysisRequest(BaseModel):
 
 class MediaAnalysisRequest(AnalysisRequest):
     max_frames: int = Field(default=5, ge=1, le=5)
+
+
+class ColorSampleRequest(BaseModel):
+    path: str = Field(min_length=1)
+    points: list[tuple[StrictInt, StrictInt]] = Field(min_length=1, max_length=1024)
+    background: str | None = None
+
+
+class ColorConvertRequest(BaseModel):
+    hex: str | None = None
+    rgb: list[StrictInt] | None = Field(default=None, min_length=3, max_length=3)
+    alpha: StrictInt | None = None
 
 
 @dataclass(frozen=True)
@@ -104,7 +117,24 @@ def create_server(
                                 "models": sorted(PROFILES)},
             "media_analysis": {"schema": "pixelcue.media-analysis/1", "route": "/v1/media-analysis",
                                "models": sorted(PROFILES), "max_frames": 5, "downloads_default": False},
+            "color_tools": {"sample_route": "/v1/colors/sample", "convert_route": "/v1/colors/convert",
+                            "models_required": False, "max_points": 1024},
         }
+
+    @http.post("/v1/colors/sample")
+    async def color_sample(request: ColorSampleRequest) -> dict[str, Any]:
+        try:
+            return await asyncio.to_thread(sample_colors, request.path, request.points,
+                                           background=request.background)
+        except (OSError, ValueError) as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+
+    @http.post("/v1/colors/convert")
+    async def color_convert(request: ColorConvertRequest) -> dict[str, Any]:
+        try:
+            return convert_color(hex=request.hex, rgb=request.rgb, alpha=request.alpha)
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
 
     @http.post("/v1/media-analysis")
     async def media_analysis(request: MediaAnalysisRequest) -> dict[str, Any]:

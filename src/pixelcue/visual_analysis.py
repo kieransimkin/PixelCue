@@ -36,12 +36,8 @@ def _lab(rgb):
                      200*(f[:, 1]-f[:, 2])], axis=1)
 
 
-def load_image(path, *, max_edge=768, background="#ffffff", max_pixels=40_000_000):
-    """Decode one bounded first frame, orient, convert ICC, composite, then resize."""
-    if not 32 <= max_edge <= 2048:
-        raise ValueError("max_edge must be between 32 and 2048")
-    if not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
-        raise ValueError("background must be #RRGGBB")
+def load_source_image(path, *, max_pixels=40_000_000):
+    """Decode bounded frame 0 to EXIF-oriented sRGB RGBA without resizing."""
     source = Path(path).expanduser().resolve(strict=True)
     if not source.is_file() or source.stat().st_size > 128 * 1024**2:
         raise ValueError("Expected a file of at most 128 MiB")
@@ -62,11 +58,6 @@ def load_image(path, *, max_edge=768, background="#ffffff", max_pixels=40_000_00
         mode, format_name = original.mode, original.format
         image = ImageOps.exif_transpose(original).convert("RGBA")
         dimensions = list(image.size)
-        alpha = image.getchannel("A")
-        alpha.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
-        alpha_array = np.asarray(alpha)
-        transparency = {"nonopaque_fraction": float((alpha_array < 255).mean()),
-                        "fully_transparent_fraction": float((alpha_array == 0).mean())}
         icc = original.info.get("icc_profile")
         color_handling = "assumed sRGB; no embedded ICC profile"
         if icc:
@@ -79,18 +70,33 @@ def load_image(path, *, max_edge=768, background="#ffffff", max_pixels=40_000_00
             except (ValueError, OSError, ImageCms.PyCMSError):
                 color_handling = "invalid/unsupported ICC; assumed sRGB"
                 notes.append("ICC conversion failed; colour measurements are provisional.")
-        matte = Image.new("RGBA", image.size, background)
-        image = Image.alpha_composite(matte, image).convert("RGB")
         if frames > 1:
             notes.append(f"Only frame 0 of {frames} frames analysed; no motion claim.")
-        image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
-        # Small images stay small; numerical operators below support singleton axes.
-        pixels_sha256 = hashlib.sha256(str(image.size).encode()+image.tobytes()).hexdigest()
     return image, {"name": source.name, "sha256": digest, "bytes": len(raw),
-        "dimensions": dimensions, "analysis_dimensions": list(image.size), "format": format_name,
-        "source_mode": mode, "frames": frames, "background": background,
-        "color_handling": color_handling, "alpha": transparency,
-        "analysed_pixels_sha256": pixels_sha256, "notes": notes}
+        "dimensions": dimensions, "format": format_name, "source_mode": mode,
+        "frames": frames, "color_handling": color_handling, "notes": notes}
+
+
+def load_image(path, *, max_edge=768, background="#ffffff", max_pixels=40_000_000):
+    """Decode one bounded first frame, orient, convert ICC, composite, then resize."""
+    if not 32 <= max_edge <= 2048:
+        raise ValueError("max_edge must be between 32 and 2048")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
+        raise ValueError("background must be #RRGGBB")
+    rgba, source = load_source_image(path, max_pixels=max_pixels)
+    with rgba:
+        alpha = rgba.getchannel("A")
+        alpha.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+        alpha_array = np.asarray(alpha)
+        transparency = {"nonopaque_fraction": float((alpha_array < 255).mean()),
+                        "fully_transparent_fraction": float((alpha_array == 0).mean())}
+        matte = Image.new("RGBA", rgba.size, background)
+        image = Image.alpha_composite(matte, rgba).convert("RGB")
+        image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+    pixels_sha256 = hashlib.sha256(str(image.size).encode()+image.tobytes()).hexdigest()
+    source.update(analysis_dimensions=list(image.size), background=background,
+                  alpha=transparency, analysed_pixels_sha256=pixels_sha256)
+    return image, source
 
 
 def _palette(rgb, count=6):

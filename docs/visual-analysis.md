@@ -1,5 +1,9 @@
 # Visual analysis contract
 
+For exact decoded source pixels, use the separate [image colour picker and
+RGB/HEX APIs](color-tools.md). They share this decoder without resizing or
+palette averaging. Existing palette statistics retain their original contract.
+
 ![Actual PixelCue palette and texture measurements beside their synthetic input and reporting handoff](images/visual-profile-example.png)
 
 Generated measurement figure for PixelCue 0.9.0; neural interpretations are excluded from this figure. It illustrates the measured output, not an interface screenshot.

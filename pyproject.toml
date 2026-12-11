@@ -46,6 +46,8 @@ dev = ["opencv-python-headless>=4.10,<5", "pytest>=8", "httpx2>=2,<3", "python-s
 [project.scripts]
 pixelcue = "pixelcue.main:main"
 pixelcue-server = "pixelcue.server:main"
+pixelcue-color = "pixelcue.color_tools:main"
+pixelcue-color-picker = "pixelcue.color_picker:main"
 
 [project.urls]
 Homepage = "https://kieransimkin.co.uk/"
