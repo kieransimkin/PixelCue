@@ -10,6 +10,8 @@ on:
       - 'pyproject.toml'
       - 'scripts/thumbmoves_release.py'
       - '.github/workflows/thumbmoves-*.yml'
+      - '.github/workflows/desktop.yml'
+      - 'packaging/desktop/**'
   pull_request:
     paths:
       - 'packages/thumbmoves/**'
@@ -18,6 +20,8 @@ on:
       - 'pyproject.toml'
       - 'scripts/thumbmoves_release.py'
       - '.github/workflows/thumbmoves-*.yml'
+      - '.github/workflows/desktop.yml'
+      - 'packaging/desktop/**'
   workflow_dispatch:
   workflow_call:
     inputs:

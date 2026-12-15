@@ -10,7 +10,10 @@ SHA-256 checksums are on [GitHub Releases](https://github.com/kieransimkin/Pixel
 Desktop builds include Python and the CPU model runtime, default to SmolVLM 256M,
 and download selected weights only on first use. CUDA/DeepFace remain source-install
 options. Windows installers are unsigned; macOS builds are ad-hoc signed and not
-notarized. See [installation, CI/CD and platform limits](docs/desktop-installers.md).
+notarized. macOS desktop packaging constrains PyAV and OpenCV to the previously
+qualified media-wheel pair to avoid a bundled HarfBuzz symbol conflict. Normal
+source installs and Windows/Linux desktop dependency resolution are unchanged.
+See [installation, CI/CD and platform limits](docs/desktop-installers.md).
 
 ![PixelCue native installer release flow](docs/images/desktop-release-flow.svg)
 

@@ -2,6 +2,7 @@
 
 - Pin the published VibeFlow 0.3.0 release; preserve per-producer named Socket.IO transport, face embeddings and bounded local previews.
 - Port the Potbot/RasterMoves Git checkout, scratch storage, pytest and CI hygiene contracts, including archive extraction and installer preflight.
+- Constrain macOS desktop media wheels to the previously qualified PyAV 19.0.2 / OpenCV 4.14.0.94 pair after the PyAV 19.1.0 HarfBuzz loader failure. Preserve installed-app qualification and unconstrained Windows/Linux desktop resolution.
 
 - Report local CUE discoveries to VibeFlow, including scan metadata, tags, face detections and changing similarity clusters, colour and visual measurements, model outputs and OCR summaries. Face CUEs retain the model-specific embedding and a cropped face preview; cluster events retain the centroid and representative face.
 

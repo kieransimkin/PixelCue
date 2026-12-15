@@ -1,0 +1,5 @@
+# macOS frozen media-wheel pair qualified by PixelCue v0.10.0.
+# PyAV 19.1.0 caused cv2/libavfilter to load av's incompatible HarfBuzz.
+# Requalify the mounted DMG before updating either pin. Source installs unaffected.
+av==19.0.2; sys_platform == "darwin"
+opencv-python-headless==4.14.0.94; sys_platform == "darwin"

@@ -69,7 +69,7 @@ jobs:
         run: |
           python -m pip install -r packaging/desktop/build-requirements.txt
           python -m pip install ./packages/thumbmoves
-          python -m pip install '.[sequence]' 'transformers==5.27.0' 'PySide6==6.12.1'
+          python -m pip install --constraint packaging/desktop/native-constraints.txt '.[sequence]' 'transformers==5.27.0' 'PySide6==6.12.1'
           python -m pip check
       - name: Build and exercise the installed desktop application offline
         run: python scripts/build_desktop.py build

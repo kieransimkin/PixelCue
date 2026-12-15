@@ -22,6 +22,25 @@ def test_native_build_architecture(system, machine, expected):
     assert desktop.target(system, machine) == expected
 
 
+def test_macos_media_wheels_are_constrained_only_for_native_packaging():
+    from packaging.requirements import Requirement
+
+    constraints = ROOT / "packaging/desktop/native-constraints.txt"
+    requirements = [Requirement(line) for line in constraints.read_text(encoding="utf-8").splitlines()
+                    if line.strip() and not line.lstrip().startswith("#")]
+    assert {req.name: str(req.specifier) for req in requirements} == {
+        "av": "==19.0.2", "opencv-python-headless": "==4.14.0.94",
+    }
+    for req in requirements:
+        assert req.marker is not None and req.marker.evaluate({"sys_platform": "darwin"})
+        assert not req.marker.evaluate({"sys_platform": "win32"})
+        assert not req.marker.evaluate({"sys_platform": "linux"})
+    workflow = (ROOT / ".github/workflows/desktop.yml").read_text(encoding="utf-8")
+    assert "pip install --constraint packaging/desktop/native-constraints.txt '.[sequence]'" in workflow
+    assert "python scripts/build_desktop.py build" in workflow
+    assert "native-constraints.txt" not in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+
 def test_unsupported_architecture_is_never_mislabelled():
     with pytest.raises(ValueError, match="Unsupported"):
         desktop.target("Darwin", "x86_64")
