@@ -1,3 +1,7 @@
+# Unreleased
+
+- Report local CUE discoveries to VibeFlow, including scan metadata, tags, face detections and changing similarity clusters, colour and visual measurements, model outputs and OCR summaries. Face CUEs retain the model-specific embedding and a cropped face preview; cluster events retain the centroid and representative face.
+
 # 0.10.0 - 2026-12-11
 
 - Add a local image eyedropper with exact decoded source pixels, keyboard and

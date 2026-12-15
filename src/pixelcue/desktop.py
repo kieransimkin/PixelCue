@@ -52,6 +52,10 @@ def self_test(destination: Path) -> int:
         from thumbmoves.api import get_cached_thumbnail
         from PIL import Image
         from .visual_analysis import analyse_image
+        from danceflow_vibeflow.cues import checked_content
+        assert checked_content(dict(producer="PixelCue", kind="smoke", subject="synthetic",
+                                    evidence="metadata", summary="CUE contract ready", details={}))["producer"] == "PixelCue"
+        receipt["checks"].append("bundled VibeFlow CUE contract")
 
         assert torch.ones(2).sum().item() == 2
         receipt["checks"].append("torch CPU operation and lazy SmolVLM imports")
@@ -145,7 +149,11 @@ def main() -> int:
     # PyInstaller intercepts worker invocations before any GUI or argument parsing.
     mp.freeze_support()
     configure_runtime()
+    if len(sys.argv) >= 2 and sys.argv[1] == "--vibeflow":
+        from danceflow_vibeflow.moves_tray import main as tray_main
+        return tray_main(sys.argv[2:])
     if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
+        os.environ["PIXELCUE_CUES"] = "0"
         return self_test(Path(sys.argv[2]).resolve())
     if len(sys.argv) == 2 and sys.argv[1] == "--version":
         from . import __version__

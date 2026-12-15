@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass
 
 from .model_paths import project_models_dir
+from .cues import visual_discovered
 from .visual_analysis import ANALYSIS_VERSION, load_image, measure_image
 from .visual_models import PROFILES, PROMPTS, _version
 from .vision_tasks import SPECIALIST_PROFILES, SpecialistSession
@@ -225,6 +226,9 @@ def analyse_batch(paths, *, models=("clip", "blip"), keyword_models=(), model_pa
                         receipt.update(status="unavailable", reason=type(exc).__name__ + ": tagger failed")
                 receipt["seconds"] = round(time.monotonic()-started, 3)
                 item["analysis"]["models"].append(receipt)
+        for item in items:
+            if item["status"] == "completed":
+                visual_discovered(item["analysis"])
         return {"schema": "pixelcue.visual-batch/1", "batch_version": BATCH_VERSION,
                 "prompt_profile": prompt_profile, "prompt_bank_sha256": prompt_digest(prompts),
                 "items": items, "strategy": "one model loaded at a time for the selected batch"}

@@ -9,7 +9,9 @@ root = Path(SPECPATH).resolve().parents[1]
 resources = root / "build" / "desktop" / "resources"
 datas = [(str(resources), "resources")]
 binaries = []
-hidden = collect_submodules("pixelcue") + collect_submodules("thumbmoves")
+hidden = (collect_submodules("pixelcue") + collect_submodules("thumbmoves")
+          + collect_submodules("danceflow_vibeflow") + collect_submodules("socketio")
+          + collect_submodules("engineio") + ["engineio.async_drivers.aiohttp"])
 for package in ("transformers", "accelerate", "kernels", "magic", "av"):
     data, binary, modules = collect_all(package)
     datas += data

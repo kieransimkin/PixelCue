@@ -94,6 +94,8 @@ class ImageColorSampler:
             if not isinstance(point, (list, tuple)) or len(point) != 2:
                 raise ValueError("Each point must be an [x, y] pair")
             samples.append(self.sample(*point, background=background))
+        from .cues import colors_discovered
+        colors_discovered(self.source, samples)
         return {"schema": "pixelcue.image-colors/1", "source": dict(self.source),
                 "coordinate_space": "zero-based EXIF-oriented source pixels; x right, y down",
                 "sampling": "decoded 8-bit sRGB pixels; no resize or palette averaging",

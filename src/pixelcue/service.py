@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .archives import is_archive, sample_archive
+from . import cues
 from .media import first_video_frame, is_image, is_video, open_image, sample_video_frames
 from .metadata import MagicDetector
 from .model import DEFAULT_TAGGER_PROFILE, TAGGER_PROFILES, create_image_tagger
@@ -178,6 +179,7 @@ class KeywordExtractionService:
                     completed=len(keywords),
                     total=len(keywords),
                 )
+                cues.tags_discovered(candidate, keywords, model)
                 return keywords
             finally:
                 self._active_progress = None

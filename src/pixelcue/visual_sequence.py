@@ -422,6 +422,10 @@ def analyse_sequences(records, *, max_edge=256, max_gap=.25, background="#000000
         flow_version = cv2.__version__
     except ImportError:
         flow_version = None
+    from .cues import emit
+    if all_frames:
+        emit("sequence.measurement", "visual sequence", "measurement", "Sequence measurements ready",
+             {"frames": len(all_frames), "conditions": len(conditions), "partial": bool(errors)})
     return {"schema": "pixelcue.visual-sequence/1", "analysis_version": SEQUENCE_VERSION,
             "state": "completed" if not errors else "partial", "frames": all_frames,
             "conditions": conditions, "errors": errors,

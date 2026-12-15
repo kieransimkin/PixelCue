@@ -32,6 +32,7 @@ from .model import JoyCaptionError, create_image_tagger
 from .cluster_process import face_cluster_process_main
 from .logging_utils import log_event, log_exception
 from .analysis_store import AnalysisStore
+from . import cues
 from .face import (
     DeepFaceAnalyzer, DeepFaceUnavailable, FaceNotConfirmed, FaceResult,
     cluster_embeddings, central_cluster_members,
@@ -180,6 +181,7 @@ class ScanWorker(QThread):
         self.cluster_job_inflight = False
         self.cluster_sent_paths: set[str] = set()
         self.latest_cluster_payload: list[dict[str, Any]] = []
+        self._cue_cluster_memberships: set[tuple[str, ...]] = set()
 
         # Throttle UI-facing discovery progress signals; per-file state remains
         # in the worker and is delivered in full at completion.
@@ -345,6 +347,8 @@ class ScanWorker(QThread):
             self.discovered_count.emit(count)
             self._last_discovered_count_emit = now
         self.record_updated.emit(key, rec)
+        if existing is None:
+            cues.file_discovered(path, rec)
         return rec
 
     @staticmethod
@@ -391,6 +395,7 @@ class ScanWorker(QThread):
             engine=self.media_cache_engine,
             payload=payload,
         )
+        cues.tags_discovered(path, payload["tags"], self.model_profile_id)
 
     def _restore_face_analysis_from_cache(
         self,
@@ -434,6 +439,7 @@ class ScanWorker(QThread):
         rec["extra_metadata"]["face_embedding"] = result.embedding
         self.record_updated.emit(str(path), rec)
         self.face_analyzed.emit(str(path), attributes)
+        cues.face_discovered(path, result, cached=True)
         log_event(
             "analysis-store",
             "face-restore",
@@ -489,6 +495,7 @@ class ScanWorker(QThread):
         for tag in tags:
             self.tag_counts[tag] += 1
         self.tagged.emit(str(path), tags, thumb)
+        cues.tags_discovered(path, tags, self.model_profile_id, cached=True)
         self.record_updated.emit(str(path), rec)
         log_event(
             "analysis-store",
@@ -701,6 +708,21 @@ class ScanWorker(QThread):
             item["size"] = int(item.get("size", len(item.get("paths", []))))
             enriched.append(item)
         self.face_clusters_updated.emit(enriched)
+        # Periodic UI snapshots may repeat unchanged clusters; report membership changes only.
+        previous = getattr(self, "_cue_cluster_memberships", set())
+        current = set()
+        for item in enriched:
+            members = tuple(sorted(str(path) for path in item.get("paths", [])))
+            if len(members) < 2:
+                continue
+            current.add(members)
+            if members not in previous:
+                representative = str(item.get("representative_path", "cluster"))
+                with self.face_results_lock:
+                    result = self.face_results.get(representative)
+                cues.cluster_discovered(representative, len(members), result=result,
+                                        centroid=item.get("centroid"))
+        self._cue_cluster_memberships = current
 
     def _poll_face_cluster_results(self) -> bool:
         changed = False
@@ -944,6 +966,7 @@ class ScanWorker(QThread):
                         },
                     )
                     self.face_analyzed.emit(path, result.attributes)
+                    cues.face_discovered(path, result)
                     face_success = True
                 except FaceNotConfirmed as e:
                     face_reason = f"face not confirmed: {e}"

@@ -24,6 +24,7 @@ dependencies = [
   "huggingface-hub>=0.30",
   "platformdirs>=4.2",
   "thumbmoves>=0.1.0",
+  "danceflow-vibeflow==0.2.0",
   "av>=12",
   "python-magic>=0.4.27; platform_system != 'Windows'",
   "python-magic-bin>=0.4.14; platform_system == 'Windows'",

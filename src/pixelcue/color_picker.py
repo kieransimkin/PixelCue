@@ -185,6 +185,8 @@ class ColorPickerWindow(QMainWindow):
         if not self.sampler:
             return
         self.show_color(self.sampler.sample(x, y))
+        from .cues import colors_discovered
+        colors_discovered(self.sampler.source, [self.current])
         for field, value in ((self.x_value, x), (self.y_value, y)):
             field.blockSignals(True)
             field.setValue(value)
