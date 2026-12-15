@@ -33,8 +33,11 @@ def test_preflight_cleans_up_and_propagates_denials(tmp_path, monkeypatch):
     def denied(*args, **kwargs):
         raise PermissionError("temporary-directory access denied")
     monkeypatch.setattr(Path, "replace", denied)
-    with pytest.raises(PermissionError, match="access denied"):
+    from pixelcue.temporary import TemporaryStorageError
+    with pytest.raises(TemporaryStorageError, match="preflight failed") as caught:
         desktop.preflight(tmp_path)
+    assert isinstance(caught.value.__cause__, PermissionError)
+    assert "access denied" in str(caught.value.__cause__)
     assert list(tmp_path.iterdir()) == []
 
 

@@ -40,3 +40,6 @@ models/
 # Local test scratch is never source or release evidence.
 .pytest_cache/
 .test-tmp/
+
+# Legacy and current repository-owned scratch roots.
+.pytest-tmp/

@@ -3,7 +3,6 @@ from __future__ import annotations
 import random
 import shutil
 import tarfile
-import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -11,6 +10,7 @@ from typing import BinaryIO, Callable
 
 from .media import is_image, is_video
 from .metadata import MagicDetector
+from .temporary import TemporaryDirectory, TemporaryStorageError, create_directory
 
 ARCHIVE_SUFFIXES = (
     ".zip", ".7z", ".rar", ".tar", ".tgz", ".tbz2", ".txz",
@@ -98,7 +98,7 @@ def _is_media_bytes(detector: MagicDetector, data: bytes) -> tuple[bool, str]:
 
 @dataclass
 class SampledArchive:
-    tempdir: tempfile.TemporaryDirectory
+    tempdir: TemporaryDirectory
     paths: list[Path]
     member_names: list[str]
     total_media_members: int
@@ -140,7 +140,7 @@ def sample_archive(
             f"Unsupported archive content type: {mime or 'unknown'} ({path.name})"
         )
 
-    td_obj = tempfile.TemporaryDirectory(prefix="pixelcue-archive-")
+    td_obj = TemporaryDirectory(prefix="pixelcue-archive-")
     td = Path(td_obj.name)
 
     extracted: list[Path] = []
@@ -254,40 +254,38 @@ def sample_archive(
 
             media_names: list[str] = []
             probe_root = td / "_probe"
-            probe_root.mkdir()
+            create_directory(probe_root)
 
             for probe_idx, name in enumerate(names):
-                one = probe_root / f"p{probe_idx:08d}"
-                one.mkdir()
-                try:
-                    # Reopen for each target: some py7zr versions cannot perform
-                    # repeated extract() calls on one exhausted archive object.
-                    with py7zr.SevenZipFile(path, mode="r") as zf:
-                        zf.extract(path=one, targets=[name])
+                with TemporaryDirectory(prefix=f"p{probe_idx:08d}-", dir=probe_root) as folder:
+                    one = Path(folder)
+                    try:
+                        # Reopen for each target: some py7zr versions cannot perform
+                        # repeated extract() calls on one exhausted archive object.
+                        with py7zr.SevenZipFile(path, mode="r") as zf:
+                            zf.extract(path=one, targets=[name])
 
-                    candidate = (one / name).resolve()
-                    if (
-                        one.resolve() not in candidate.parents
-                        or not candidate.is_file()
-                    ):
+                        candidate = (one / name).resolve()
+                        if (
+                            one.resolve() not in candidate.parents
+                            or not candidate.is_file()
+                        ):
+                            continue
+
+                        with candidate.open("rb") as src:
+                            header = src.read(PROBE_BYTES)
+                        ok, _mime = _is_media_bytes(detector, header)
+                        if ok:
+                            media_names.append(name)
+                    except Exception:
                         continue
 
-                    with candidate.open("rb") as src:
-                        header = src.read(PROBE_BYTES)
-                    ok, _mime = _is_media_bytes(detector, header)
-                    if ok:
-                        media_names.append(name)
-                except Exception:
-                    continue
-                finally:
-                    shutil.rmtree(one, ignore_errors=True)
 
             total_media = len(media_names)
             chosen = _choose(media_names, sample_size)
             for idx, name in enumerate(chosen):
-                one = probe_root / f"chosen-{idx:04d}"
-                one.mkdir()
-                try:
+                with TemporaryDirectory(prefix=f"chosen-{idx:04d}-", dir=probe_root) as folder:
+                    one = Path(folder)
                     with py7zr.SevenZipFile(path, mode="r") as zf:
                         zf.extract(path=one, targets=[name])
                     candidate = (one / name).resolve()
@@ -301,10 +299,9 @@ def sample_archive(
                     shutil.copy2(candidate, out)
                     extracted.append(out)
                     sampled_names.append(name)
-                finally:
-                    shutil.rmtree(one, ignore_errors=True)
 
-            shutil.rmtree(probe_root, ignore_errors=True)
+
+            probe_root.rmdir()
 
         return SampledArchive(
             td_obj,
@@ -314,6 +311,9 @@ def sample_archive(
             total_members,
         )
 
-    except Exception:
-        td_obj.cleanup()
+    except Exception as error:
+        try:
+            td_obj.cleanup()
+        except TemporaryStorageError as cleanup_error:
+            error.add_note(str(cleanup_error))
         raise

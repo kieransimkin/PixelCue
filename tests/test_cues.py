@@ -128,3 +128,31 @@ def test_real_measurement_api_publishes(events, tmp_path):
     sampled = sample_colors(source, [[0, 0]])
     assert sampled["samples"][0]["hex"] == "#0000FF" or sampled["samples"][0]["hex"] == "#0000ff"
     assert [e["kind"] for e in events] == ["visual.measurement", "colour.sample"]
+
+
+def test_published_vibeflow_wire_contract(tmp_path, monkeypatch):
+    from importlib.metadata import version
+    from PIL import Image
+    from danceflow_vibeflow import cues as transport
+    from pixelcue.face import FaceResult
+
+    assert version("danceflow-vibeflow") == "0.3.0"
+    monkeypatch.setenv("PIXELCUE_CUES", "1")
+    monkeypatch.delenv("PIXELCUE_CUE_FACES", raising=False)
+    seen = []
+    def capture(**event):
+        seen.append(transport.checked_content(event))
+        return True
+    monkeypatch.setattr(transport, "publish_cue", capture)
+    image = tmp_path / "synthetic.png"
+    Image.new("RGB", (24, 24), "blue").save(image)
+    vector = [0.125, -0.25]
+    result = FaceResult(str(image), vector, {"embedding_model": "fixture",
+        "facial_area": {"x": 0, "y": 0, "w": 12, "h": 12}}, None)
+    assert cues.face_discovered(image, result)
+    assert cues.cluster_discovered(image, 2, result=result, centroid=vector)
+    assert [event["producer"] for event in seen] == ["PixelCue", "PixelCue"]
+    for event in seen:
+        payload = event["details"]["face_embedding"]
+        assert struct.unpack("<2d", base64.b64decode(payload["data"])) == tuple(vector)
+        assert "face_preview" in event["details"]

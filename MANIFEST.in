@@ -14,3 +14,6 @@ recursive-include packaging/desktop *.py *.spec *.iss *.desktop *.txt AppRun
 recursive-include docs/images *.svg
 
 recursive-include tests/fixtures *.jpg *.png
+
+include conftest.py .gitattributes
+recursive-include scripts *.ps1

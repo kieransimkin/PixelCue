@@ -12,13 +12,14 @@ import plistlib
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 
 from pixelcue_release import version
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from pixelcue.temporary import TemporaryDirectory
 WORK = ROOT / "build" / "desktop"
 OUTPUT = ROOT / "desktop-dist"
 APPIMAGE_URL = "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
@@ -44,15 +45,8 @@ def sha256(path):
 def preflight(parent):
     """Probe the exact output parent and leave no temporary data on success."""
     parent = Path(parent)
-    parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="preflight-", dir=parent) as folder:
-        source = Path(folder) / "write"
-        source.write_text("PixelCue preflight", encoding="utf-8")
-        if source.read_text(encoding="utf-8") != "PixelCue preflight":
-            raise OSError("Temporary file readback failed")
-        renamed = source.with_name("renamed")
-        source.replace(renamed)
-        renamed.unlink()
+    with TemporaryDirectory(prefix="preflight-", dir=parent):
+        pass  # The shared allocator performs the full I/O and cleanup probe.
 
 
 def run(*args, **options):

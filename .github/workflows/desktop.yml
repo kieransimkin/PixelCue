@@ -38,6 +38,8 @@ jobs:
         with:
           python-version: '3.13'
           cache: pip
+      - name: Validate normalized Git checkout
+        run: python scripts/check_checkout.py
       - name: Preflight project-local build directories
         run: python scripts/build_desktop.py preflight
       - name: Keep build and model caches inside the checkout

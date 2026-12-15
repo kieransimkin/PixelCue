@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
+      - run: python scripts/check_checkout.py
       - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
       - run: python -m pip install pytest pillow numpy pytesseract
       - run: python -m pytest -q tests/test_live_analysis.py tests/test_stream_harness.py tests/test_screen_ocr.py --junitxml=artifacts/live-analysis.xml

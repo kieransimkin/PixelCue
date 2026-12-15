@@ -18,3 +18,11 @@ Check the latest stable official release and the actual installed/imported versi
 People and agents should consider the full ecosystem, use all capabilities that materially serve the task, compose supported files/APIs, and improve a demonstrated reusable gap in its canonical tool. Record why no worthwhile change is justified when that is the result. Keep independent tool identities, compatibility, source clocks, privacy, model/download costs and publication/deployment permissions intact. Store weights and model-specific caches in the owning project's ignored `models/`.
 
 Read [the people-and-agent ecosystem guide](docs/ECOSYSTEM.md) before selecting or extending a tool.
+
+## Cross-platform repository hygiene
+
+Source, docs and configuration use LF in Git; BAT/CMD files check out as CRLF, and binary assets remain byte-identical. Run `python scripts/check_checkout.py` on a fresh checkout. Do not change global Git settings. Review `git add --renormalize .` if the checker reports index normalization problems.
+
+Use `pixelcue.temporary.TemporaryDirectory` for owned scratch directories and `allocate_file` for exclusive destination-local atomic staging. Never change an existing Windows parent ACL; only retry real name collisions and transient sharing violations. Keep cleanup scoped to the owned allocation and surface permanent failures. Never use a pathname-based permission repair on POSIX files or symlinks. Set `PIXELCUE_TEMP_ROOT` to an explicitly approved writable scratch parent if necessary.
+
+Direct pytest and `scripts/Invoke-Tests.ps1` use fresh, checked scratch and cache roots; explicit `--basetemp` remains a parent rather than a reusable directory. Linux GitHub Actions uses short private `/tmp` paths for AF_UNIX. Tests never download models or alter biometric CUE controls. See [repository hygiene](docs/repository-hygiene.md).
