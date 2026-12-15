@@ -156,3 +156,16 @@ def test_published_vibeflow_wire_contract(tmp_path, monkeypatch):
         payload = event["details"]["face_embedding"]
         assert struct.unpack("<2d", base64.b64decode(payload["data"])) == tuple(vector)
         assert "face_preview" in event["details"]
+
+
+def test_disabled_cues_keep_the_producer_socket(monkeypatch):
+    from danceflow_vibeflow import moves
+    from pixelcue import cues
+
+    calls = []
+    monkeypatch.setattr(moves, "ensure_service", lambda **kw: calls.append(kw))
+    monkeypatch.setenv("PIXELCUE_CUES", "0")
+    monkeypatch.setenv("VIBEFLOW_AUTOSTART", "0")
+    cues.start_producer()
+    assert not cues.emit("synthetic", "test", "metadata", "not published")
+    assert calls == [{"producer": "PixelCue"}]

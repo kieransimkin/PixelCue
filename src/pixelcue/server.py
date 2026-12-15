@@ -236,6 +236,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    from .cues import start_producer
+    start_producer()
     uvicorn.run(app, host=args.host, port=args.port)
     return 0
 

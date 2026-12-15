@@ -20,6 +20,8 @@ def main() -> int:
 
     app = QApplication(sys.argv)
     app.setApplicationName("PixelCue")
+    from .cues import start_producer
+    start_producer()
 
     startup_path = startup_path_from_argv(sys.argv)
     startup_model = model_profile_from_argv(sys.argv)

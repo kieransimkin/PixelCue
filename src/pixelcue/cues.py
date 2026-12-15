@@ -14,6 +14,16 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 
+def start_producer():
+    """Register the app socket even if individual CUEs are disabled."""
+    try:
+        from danceflow_vibeflow.moves import ensure_service
+        return ensure_service(producer="PixelCue")
+    except Exception as exc:
+        log.debug("CUE producer unavailable (%s)", type(exc).__name__)
+        return None
+
+
 def _text(value, limit=120):
     # Display content is untrusted; remove controls and bound UTF-8 expansion.
     return "".join(c for c in str(value)[:limit] if c.isprintable()) or "unknown"

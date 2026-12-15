@@ -243,6 +243,11 @@ Start the local service on its safe loopback default:
 uv run pixelcue-server
 ```
 
+The desktop and local server register their own VibeFlow producer socket on
+startup. For a headless server, set `VIBEFLOW_AUTOSTART=0` to keep that
+socket active without launching the tray. `PIXELCUE_CUES=0` suppresses
+CUE content independently; it does not remove the producer socket.
+
 The service exposes:
 
 - `GET /health` for version and available-model discovery;
