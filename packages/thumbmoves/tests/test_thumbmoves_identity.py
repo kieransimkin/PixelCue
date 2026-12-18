@@ -5,7 +5,8 @@ ROOT = Path(__file__).parents[1]
 
 
 def test_public_package_name_and_version():
-    assert thumbmoves.__version__ == "0.1.3"
+    manifest = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'version = "{thumbmoves.__version__}"' in manifest.splitlines()
 
 
 def test_project_identity_is_thumbmoves():
