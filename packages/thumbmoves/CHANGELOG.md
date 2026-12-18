@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Link to the ThumbMoves project page from the Python package.
+
 ## 0.1.3
 
 - Refresh the shared release preflight and contributor guidance. The cache-only API and miss behavior are unchanged.
