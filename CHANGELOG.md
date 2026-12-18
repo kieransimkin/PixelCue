@@ -1,3 +1,7 @@
+# 0.11.1 - 2026-12-18
+
+- Link the Python package and Windows installer to the PixelCue project guide.
+
 # 0.11.0 - 2026-12-15
 
 - Pin the published VibeFlow 0.3.0 release; preserve per-producer named Socket.IO transport, face embeddings and bounded local previews.
