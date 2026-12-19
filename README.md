@@ -8,8 +8,10 @@ zero-based decoded `frame_index` and one-based `frame_number`, the decoded
 timestamp, and a source-resolution footprint mask plus outline. The selected
 frame is the beginning of the last confirmed stable position in that stance,
 after any visible landing, rolling or sliding. Simultaneous contacts and repeated
-steps remain separate list entries. Contacts still underway when the analysed
-interval ends retain their last confirmed settled position and explicitly report
+steps remain separate list entries. Partially clipped human feet remain
+trackable when at least two toe/heel landmarks are visible; landmark identities
+are preserved across frames. Contacts still underway when the analysed interval
+ends retain their last confirmed settled position and explicitly report
 that the complete stance was not observed.
 
 Use `pixelcue-footprints walk.mp4 --pose-backend human --output placements.json
