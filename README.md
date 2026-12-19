@@ -1,5 +1,32 @@
 # PixelCue
 
+## Foot placements and footprint masks (0.12.0 development)
+
+PixelCue can now analyse consecutive video frames and return a **list of final
+settled foot placements**. Each item identifies the subject and foot, the
+zero-based decoded `frame_index` and one-based `frame_number`, the decoded
+timestamp, and a source-resolution footprint mask plus outline. The selected
+frame is the beginning of the last confirmed stable position in that stance,
+after any visible landing, rolling or sliding. Simultaneous contacts and repeated
+steps remain separate list entries. Contacts still underway when the analysed
+interval ends retain their last confirmed settled position and explicitly report
+that the complete stance was not observed.
+
+Use `pixelcue-footprints walk.mp4 --pose-backend human --output placements.json
+--masks-dir masks` (on one line), the Python
+`pixelcue.footprints.analyse_foot_placements()` function, or
+`POST /v1/foot-placements`. Local human whole-body and quadruped pose models are
+supported; hash-bound observations also accept custom species with up to 16
+named feet per subject. Automatic model downloads are disabled. This sequential analysis is
+separate from the existing five-frame tagging sample.
+
+The output distinguishes an image-derived visible foot silhouette, an estimated
+contact outline and a supplied outline. A normal camera cannot directly measure
+the hidden sole contact patch. Camera compensation, confidence gates and
+explicit coverage/status fields expose uncertain or incomplete analysis.
+See [installation, models, frame/mask contract, limits and a reproducible
+synthetic example](docs/foot-placements.md).
+
 ## Desktop installers
 
 Tagged releases build a **Windows x64 installer (.exe)**, **Linux x64 AppImage**

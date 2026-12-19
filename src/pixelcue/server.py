@@ -5,13 +5,13 @@ import asyncio
 import os
 import uuid
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Annotated, Any, Literal, Sequence
 
 import socketio
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from . import __version__
 from .model import DEFAULT_TAGGER_PROFILE, TAGGER_PROFILES
@@ -20,6 +20,7 @@ from .visual_service import VisualAnalysisService
 from .media_analysis import analyse_media
 from .visual_models import PROFILES
 from .color_tools import convert_color, sample_colors
+from .footprints import analyse_foot_placements
 
 
 class KeywordRequest(BaseModel):
@@ -42,6 +43,33 @@ class AnalysisRequest(BaseModel):
 
 class MediaAnalysisRequest(AnalysisRequest):
     max_frames: int = Field(default=5, ge=1, le=5)
+
+
+class FootPlacementRequest(BaseModel):
+    """Explicit, bounded sequential analysis; inference never downloads weights."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    path: str = Field(min_length=1)
+    pose_backend: Literal["auto", "human", "animal", "observations"] = "auto"
+    models_dir: str | None = None
+    model_paths: dict[str, str] = Field(default_factory=dict)
+    device: Literal["cpu", "cuda"] = "cpu"
+    max_frames: StrictInt = Field(default=18000, ge=1, le=180000)
+    start_frame: StrictInt = Field(default=0, ge=0, le=1800000)
+    end_frame: StrictInt | None = Field(default=None, ge=1, le=1800001)
+    min_contact_frames: StrictInt = Field(default=3, ge=2, le=120)
+    min_swing_frames: StrictInt = Field(default=2, ge=1, le=120)
+    max_gap_frames: StrictInt = Field(default=2, ge=0, le=120)
+    confidence_threshold: float = Field(default=0.35, ge=0, le=1)
+    contact_speed_threshold: float = Field(default=0.025, ge=0.00001, le=1)
+    release_speed_threshold: float = Field(default=0.06, ge=0.00001, le=1)
+    max_events: StrictInt = Field(default=10000, ge=1, le=10000)
+    camera_motion: StrictBool = True
+    ground_roi: list[tuple[Annotated[float, Field(ge=0)], Annotated[float, Field(ge=0)]]] | None = Field(
+        default=None, min_length=3, max_length=64
+    )
+    observations_path: str | None = None
 
 
 class ColorSampleRequest(BaseModel):
@@ -117,6 +145,14 @@ def create_server(
                                 "models": sorted(PROFILES)},
             "media_analysis": {"schema": "pixelcue.media-analysis/1", "route": "/v1/media-analysis",
                                "models": sorted(PROFILES), "max_frames": 5, "downloads_default": False},
+            "foot_placements": {
+                "schema": "pixelcue.foot-placements/1", "route": "/v1/foot-placements",
+                "pose_backends": ["auto", "human", "animal", "observations"],
+                "downloads_supported": False,
+                "frame_index_base": 0,
+                "frame_number_base": 1,
+                "placement_time": "final_settled_position",
+            },
             "color_tools": {"sample_route": "/v1/colors/sample", "convert_route": "/v1/colors/convert",
                             "models_required": False, "max_points": 1024},
         }
@@ -144,6 +180,19 @@ def create_server(
         def run():
             with visual_service._lock:
                 return analyse_media(**options)
+        try:
+            return await asyncio.to_thread(run)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ValueError, OSError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @http.post("/v1/foot-placements")
+    async def foot_placements(request: FootPlacementRequest) -> dict[str, Any]:
+        def run():
+            with visual_service._lock:
+                return analyse_foot_placements(**request.model_dump())
+
         try:
             return await asyncio.to_thread(run)
         except FileNotFoundError as exc:
