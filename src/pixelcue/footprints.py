@@ -172,6 +172,7 @@ def _prepare_subjects(subjects, bgr, diagnostics):
                 stability_ids.extend(('polygon', index) for index in range(len(polygon)))
 
             expected_count = foot.pop('_expected_point_count', len(points))
+            foot['_visible_points'] = visible_points
             foot['_stability_points'] = stability_points
             foot['_stability_ids'] = tuple(stability_ids)
             foot['landmark_visibility'] = (
