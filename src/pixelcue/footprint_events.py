@@ -128,11 +128,20 @@ class SettledPlacementDetector:
 
     @staticmethod
     def _distance(a, b):
-        pa, pb = a['_points'], b['_points']
-        if pa.shape != pb.shape:
+        pa, pb = np.asarray(a['_points'], dtype=float), np.asarray(b['_points'], dtype=float)
+        ids_a = tuple(a.get('_stability_ids', range(len(pa))))
+        ids_b = tuple(b.get('_stability_ids', range(len(pb))))
+        if len(ids_a) != len(pa) or len(ids_b) != len(pb):
             return math.inf
+        lookup_b = {identifier: index for index, identifier in enumerate(ids_b)}
+        shared = [(index, lookup_b[identifier]) for index, identifier in enumerate(ids_a)
+                  if identifier in lookup_b]
+        if not shared:
+            return math.inf
+        # Compare the same named landmarks when a toe/heel is clipped or occluded.
         # The maximum, not the centroid: toe/heel rolling must remain visible.
-        return float(np.linalg.norm(pa-pb, axis=1).max()) / max(1., a['_scale'], b['_scale'])
+        distances = [np.linalg.norm(pa[index_a]-pb[index_b]) for index_a, index_b in shared]
+        return float(max(distances)) / max(1., a['_scale'], b['_scale'])
 
     def _stable(self, sample, reference, *, velocity=False):
         limit = self.stable_limit
@@ -215,7 +224,11 @@ class SettledPlacementDetector:
                 sample = dict(frame_index=frame_index, frame_number=frame_index+1,
                               timestamp_seconds=timestamp_seconds, track_id=track_id,
                               subject_type=subject['subject_type'], foot_id=foot['foot_id'],
-                              _foot=foot, _subject_bbox=box, _points=points, _scale=scale,
+                              landmark_visibility=foot.get('landmark_visibility', 'full'),
+                              visible_point_count=foot.get('visible_point_count', len(foot['points'])),
+                              expected_point_count=foot.get('expected_point_count', len(foot['points'])),
+                              _foot=foot, _subject_bbox=box, _points=points,
+                              _stability_ids=foot.get('_stability_ids'), _scale=scale,
                               _appearance=foot.get('_appearance'), _quality=foot['confidence'])
                 grounded = foot.get('grounded')
                 evidence = 'provided_contact' if grounded is not None else 'pose_lower_envelope'
