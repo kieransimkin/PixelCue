@@ -276,13 +276,21 @@ class LocalPoseBackend:
                     foot_points = points[list(indices)]
                     foot_scores = confidence[list(indices)]
                     valid = (
-                        np.isfinite(foot_points).all() and np.isfinite(foot_scores).all()
-                        and bool((foot_scores > 0).all())
-                        and bool((foot_points >= [0, 0]).all())
-                        and bool((foot_points < [width, height]).all())
+                        np.isfinite(foot_points).all(axis=1)
+                        & np.isfinite(foot_scores)
+                        & (foot_scores > 0)
+                        & (foot_points >= [0, 0]).all(axis=1)
+                        & (foot_points < [width, height]).all(axis=1)
                     )
-                    if not valid:
+                    minimum_visible = 2 if human else 1
+                    if int(valid.sum()) < minimum_visible:
                         continue
+                    visible_indices = np.flatnonzero(valid)
+                    visible_points = foot_points[valid]
+                    visible_scores = foot_scores[valid]
+                    all_point_names = (
+                        ["big_toe", "small_toe", "heel"] if human else ["paw"]
+                    )
                     parent_valid = (
                         np.isfinite(points[parent]).all() and np.isfinite(confidence[parent])
                         and confidence[parent] > 0 and (points[parent] >= [0, 0]).all()
@@ -290,9 +298,10 @@ class LocalPoseBackend:
                     )
                     feet.append({
                         "foot_id": foot_id,
-                        "points": foot_points.tolist(),
-                        "point_names": ["big_toe", "small_toe", "heel"] if human else ["paw"],
-                        "confidence": float(np.clip(foot_scores.min(), 0, 1)),
+                        "points": visible_points.tolist(),
+                        "point_names": [all_point_names[index] for index in visible_indices],
+                        "_expected_point_count": len(indices),
+                        "confidence": float(np.clip(visible_scores.min(), 0, 1)),
                         "parent_joint": points[parent].tolist() if parent_valid else None,
                         "parent_confidence": float(np.clip(confidence[parent], 0, 1)) if parent_valid else 0.0,
                     })
