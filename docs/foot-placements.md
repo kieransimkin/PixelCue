@@ -93,7 +93,12 @@ Keep the export type, keypoint layout and input dimensions together:
 | `animal_pose.onnx` | RTMPose SimCC, AP10K 17-keypoint layout | 256 × 256 |
 
 The detector must include the relevant animal classes; a person-only detector
-cannot support the animal route. Set `model_paths.human_layout` to
+cannot support the animal route. Human feet remain eligible when at least two
+of the three toe/heel landmarks are visible; the missing landmark is omitted
+without discarding the other two. Landmark names remain attached across frames,
+so a clipped heel or toe does not shift the identity of the remaining points.
+A human foot with fewer than two visible landmarks is not inferred. Quadruped
+AP-10K paws use their single visible paw point. Set `model_paths.human_layout` to
 `"coco_wholebody133"` for a matching whole-body export. Input dimensions can be
 supplied as strings in `detector_input_size`, `human_input_size` and
 `animal_input_size`, such as `"256x256"`. Layout and tensor dimensions are
@@ -216,6 +221,8 @@ frame index; they are separate events, never overwritten by a frame-keyed map.
 | `track_id` | Subject track identifier within this analysis |
 | `subject_type` | Human, quadruped or caller-supplied tracked subject type |
 | `foot_id` | Named foot within that subject |
+| `landmark_visibility` | `full` or `partial`, based on visible versus expected pose landmarks |
+| `visible_point_count`, `expected_point_count` | Number of usable landmarks and the model/observation layout total |
 | `confidence` | Analysis confidence, not a calibrated accuracy probability |
 | `stance_complete` | Whether lift-off was observed after this settled stance |
 | `truncated` | Whether the stance ended at an observation/analysis boundary instead of observed lift-off |
@@ -258,6 +265,11 @@ Image.fromarray(mask.astype("uint8") * 255).save("footprint.png")
 | `visible_foot` | Image-derived local foot silhouette at the selected frame |
 | `estimated_contact` | Geometric estimate when a reliable local silhouette is unavailable |
 | `provided_outline` | Explicit outline supplied with the hash-bound observation for that frame |
+
+Out-of-frame landmarks are excluded from stability comparisons and mask seeds,
+but visible landmarks retain their anatomical names. Custom observation sidecars
+should provide `point_names` when the visible subset can change between frames;
+without names, original point-array indices are used.
 
 The automatic extractor uses a small local image region around foot landmarks
 for segmentation and falls back explicitly to geometry if the image does not

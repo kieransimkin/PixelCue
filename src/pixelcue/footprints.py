@@ -90,7 +90,15 @@ def _validate_subjects(subjects, *, require_tracks=False):
             if foot['foot_id'] in names:
                 raise ValueError('Duplicate foot_id for one subject/frame')
             names.add(foot['foot_id'])
-            _points(foot.get('points'), 'Foot points', maximum=32)
+            points = _points(foot.get('points'), 'Foot points', maximum=32)
+            point_names = foot.get('point_names')
+            if point_names is not None:
+                if not isinstance(point_names, (list, tuple)) or len(point_names) != len(points):
+                    raise ValueError('point_names must match the foot points')
+                for point_name in point_names:
+                    _name(point_name, 'point name')
+                if len(set(point_names)) != len(point_names):
+                    raise ValueError('point_names must be unique within a foot')
             _number(foot.get('confidence'), 'Foot confidence')
             if 'grounded' in foot and type(foot['grounded']) is not bool:
                 raise ValueError('grounded must be a boolean when supplied')
@@ -131,7 +139,7 @@ def _load_observations(path, source):
 
 
 def _prepare_subjects(subjects, bgr, diagnostics):
-    """Small foot appearance patches also detect a paw rotating about one point."""
+    """Prepare stable, named landmarks while retaining partially clipped feet."""
     import cv2
     height, width = bgr.shape[:2]
     result = []
@@ -140,20 +148,51 @@ def _prepare_subjects(subjects, bgr, diagnostics):
         for original in subject['feet']:
             foot = dict(original)
             points = np.asarray(foot['points'], dtype=float)
-            if (np.any(points < 0) or np.any(points[:, 0] >= width)
-                    or np.any(points[:, 1] >= height)):
+            inside = ((points[:, 0] >= 0) & (points[:, 0] < width)
+                      & (points[:, 1] >= 0) & (points[:, 1] < height))
+            if not inside.any():
                 diagnostics['feet_outside_frame'] += 1
                 continue
-            if 'polygon' in foot:
-                foot['_stability_points'] = foot['points']+foot['polygon']
+            if not inside.all():
+                diagnostics['partially_visible_feet'] += 1
+
+            visible_indices = np.flatnonzero(inside)
+            visible_points = points[inside]
+            names = foot.get('point_names')
+            if names is None:
+                landmark_ids = [('index', int(index)) for index in visible_indices]
             else:
-                cx, cy = points.mean(axis=0)
+                landmark_ids = [('name', names[index]) for index in visible_indices]
+
+            stability_points = visible_points
+            stability_ids = list(landmark_ids)
+            if 'polygon' in foot:
+                polygon = np.asarray(foot['polygon'], dtype=float)
+                stability_points = np.concatenate((visible_points, polygon), axis=0)
+                stability_ids.extend(('polygon', index) for index in range(len(polygon)))
+
+            expected_count = foot.pop('_expected_point_count', len(points))
+            foot['_visible_points'] = visible_points
+            foot['_stability_points'] = stability_points
+            foot['_stability_ids'] = tuple(stability_ids)
+            foot['landmark_visibility'] = (
+                'partial' if not inside.all() or expected_count > len(visible_points) else 'full'
+            )
+            foot['visible_point_count'] = int(len(visible_points))
+            foot['expected_point_count'] = int(expected_count)
+            if names is not None:
+                foot['visible_point_names'] = [names[index] for index in visible_indices]
+
+            if 'polygon' not in foot:
+                cx, cy = visible_points.mean(axis=0)
                 radius = max(4, min(64, int((subject['bbox'][3]-subject['bbox'][1])*.06)))
                 x1, y1 = max(0, int(cx)-radius), max(0, int(cy)-radius)
                 x2, y2 = min(width, int(cx)+radius+1), min(height, int(cy)+radius+1)
                 patch = cv2.cvtColor(bgr[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
                 if patch.size:
-                    foot['_appearance'] = cv2.resize(patch, (12, 12), interpolation=cv2.INTER_AREA).astype(np.float32)/255.
+                    foot['_appearance'] = cv2.resize(
+                        patch, (12, 12), interpolation=cv2.INTER_AREA
+                    ).astype(np.float32)/255.
             feet.append(foot)
         result.append(dict(subject, feet=feet))
     return result

@@ -32,6 +32,26 @@ def update(engine, index, feet, **options):
     engine.update(index, index / 30, [subject(feet)], **options)
 
 
+def test_named_partial_landmarks_remain_comparable_when_one_is_clipped():
+    left = {
+        "_points": np.array([[10., 20.], [30., 20.]]),
+        "_stability_ids": (("name", "big_toe"), ("name", "heel")),
+        "_scale": 100.,
+    }
+    partial = {
+        "_points": np.array([[30.5, 20.]]),
+        "_stability_ids": (("name", "heel"),),
+        "_scale": 100.,
+    }
+    unrelated = {
+        "_points": np.array([[10., 20.]]),
+        "_stability_ids": (("name", "small_toe"),),
+        "_scale": 100.,
+    }
+    assert SettledPlacementDetector._distance(left, partial) == pytest.approx(.005)
+    assert math.isinf(SettledPlacementDetector._distance(left, unrelated))
+
+
 def test_initial_planted_foot_is_one_event_for_entire_stance():
     engine = detector()
     for frame in range(100):
