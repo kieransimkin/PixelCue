@@ -6,6 +6,7 @@ No downloaded model weights, private media or external network is used.
 
 from __future__ import annotations
 
+from collections import Counter
 from fractions import Fraction
 import hashlib
 import json
@@ -14,8 +15,9 @@ import av
 import numpy as np
 import pytest
 
+from pixelcue.footprint_events import SettledPlacementDetector
 from pixelcue.footprint_masks import decode_mask
-from pixelcue.footprints import analyse_foot_placements
+from pixelcue.footprints import _prepare_subjects, analyse_foot_placements
 import pixelcue.footprints as footprints
 
 
@@ -75,6 +77,37 @@ def _clip(tmp_path, observations, *, pts=None, textured=True, stem="walking", ca
     sidecar = tmp_path / f"{stem}.json"
     sidecar.write_text(json.dumps(payload), encoding="utf-8")
     return path, sidecar, payload
+
+
+def test_partial_custom_landmarks_keep_stable_identity_at_frame_edge():
+    image = np.zeros((HEIGHT, WIDTH, 3), dtype=np.uint8)
+    diagnostics = Counter()
+    first = _prepare_subjects(
+        [_subject({
+            "foot_id": "left",
+            "points": [[20, 80], [30, 80], [140, 80]],
+            "point_names": ["big_toe", "small_toe", "heel"],
+            "confidence": .95,
+        })],
+        image, diagnostics,
+    )[0]["feet"][0]
+    second = _prepare_subjects(
+        [_subject({
+            "foot_id": "left",
+            "points": [[20.5, 80], [30.5, 80], [140, 80]],
+            "point_names": ["big_toe", "small_toe", "heel"],
+            "confidence": .95,
+        })],
+        image, diagnostics,
+    )[0]["feet"][0]
+    assert first["landmark_visibility"] == "partial"
+    assert first["visible_point_count"] == 2
+    assert first["expected_point_count"] == 3
+    assert first["visible_point_names"] == ["big_toe", "small_toe"]
+    a = {"_points": first["_stability_points"], "_stability_ids": first["_stability_ids"], "_scale": 100.}
+    b = {"_points": second["_stability_points"], "_stability_ids": second["_stability_ids"], "_scale": 100.}
+    assert SettledPlacementDetector._distance(a, b) == pytest.approx(.005)
+    assert diagnostics["partially_visible_feet"] == 2
 
 
 def _analyse(path, sidecar, **options):
