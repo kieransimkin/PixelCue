@@ -13,6 +13,10 @@
   settled timing, masks, source clocks, occlusion and API compatibility. Physical
   load and hidden sole contact are not measured; real model accuracy remains to
   be qualified on representative footage.
+- Retain partially visible human feet at image boundaries when at least two
+  toe/heel landmarks remain. Match landmarks by anatomical name across frames,
+  report visible/expected coverage and avoid dropping a whole foot because one
+  toe or heel is clipped.
 
 # 0.11.0 - 2026-12-15
 
