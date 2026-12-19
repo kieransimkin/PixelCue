@@ -129,8 +129,10 @@ class SettledPlacementDetector:
     @staticmethod
     def _distance(a, b):
         pa, pb = np.asarray(a['_points'], dtype=float), np.asarray(b['_points'], dtype=float)
-        ids_a = tuple(a.get('_stability_ids', range(len(pa))))
-        ids_b = tuple(b.get('_stability_ids', range(len(pb))))
+        ids_a = a.get('_stability_ids')
+        ids_b = b.get('_stability_ids')
+        ids_a = tuple(range(len(pa))) if ids_a is None else tuple(ids_a)
+        ids_b = tuple(range(len(pb))) if ids_b is None else tuple(ids_b)
         if len(ids_a) != len(pa) or len(ids_b) != len(pb):
             return math.inf
         lookup_b = {identifier: index for index, identifier in enumerate(ids_b)}
@@ -243,7 +245,9 @@ class SettledPlacementDetector:
                             grounded = False
                 if ground_roi is not None:
                     import cv2
-                    centre = np.mean(np.asarray(foot['points']), axis=0)
+                    centre = np.mean(
+                        np.asarray(foot.get('_visible_points', foot['points'])), axis=0
+                    )
                     grounded = grounded and cv2.pointPolygonTest(
                         np.asarray(ground_roi, dtype=np.float32), tuple(map(float, centre)), False) >= 0
                     evidence += '+ground_roi'
