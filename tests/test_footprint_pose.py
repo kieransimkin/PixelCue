@@ -200,9 +200,22 @@ def test_unobserved_foot_does_not_become_zero_coordinate_placement(runtime):
     runtime.keypoints[0, 16] = [-1, 20]  # Right ankle outside image.
     backend = make_pose_backend("human", models_dir=runtime.root)
     [subject] = backend.infer(np.zeros((100, 100, 3), dtype=np.uint8))
-    assert len(subject["feet"]) == 1
-    assert subject["feet"][0]["foot_id"] == "right"
-    assert subject["feet"][0]["parent_joint"] is None
+    assert {foot["foot_id"] for foot in subject["feet"]} == {"left", "right"}
+    left = next(foot for foot in subject["feet"] if foot["foot_id"] == "left")
+    right = next(foot for foot in subject["feet"] if foot["foot_id"] == "right")
+    assert left["point_names"] == ["small_toe", "heel"]
+    assert left["_expected_point_count"] == 3
+    assert right["parent_joint"] is None
+
+
+def test_human_foot_with_only_one_visible_landmark_is_not_claimed(runtime):
+    runtime.boxes, runtime.classes = np.array([[0, 0, 90, 90]]), np.array([0])
+    runtime.keypoints, runtime.scores = np.full((1, 26, 2), 30.0), np.ones((1, 26))
+    runtime.keypoints[0, 20] = [np.nan, 20]
+    runtime.keypoints[0, 22] = [np.nan, 20]
+    backend = make_pose_backend("human", models_dir=runtime.root)
+    [subject] = backend.infer(np.zeros((100, 100, 3), dtype=np.uint8))
+    assert [foot["foot_id"] for foot in subject["feet"]] == ["right"]
 
 
 def test_box_coordinates_are_clipped_and_degenerate_boxes_skipped(runtime):
