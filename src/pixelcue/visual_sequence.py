@@ -78,7 +78,8 @@ def _unit_grey(image):
     return np.asarray(image.convert("L"), dtype=np.uint8)
 
 
-def _global_pair_motion(previous, current, dt, *, max_gap=.25):
+def _global_pair_motion(previous, current, dt, *, max_gap=.25, feature_mask=None,
+                        dense=True):
     """Forward/backward LK tracks, robust similarity fit and dense residual flow.
 
     Rotation sign is in image coordinates: positive means clockwise. Translation
@@ -93,14 +94,22 @@ def _global_pair_motion(previous, current, dt, *, max_gap=.25):
     if previous.size != current.size:
         return dict(empty, reason="analysis raster dimensions changed")
     a, b = _unit_grey(previous), _unit_grey(current)
-    delta = float(np.abs(a.astype(float) - b).mean() / 255.0)
+    if feature_mask is not None:
+        feature_mask = np.asarray(feature_mask, dtype=np.uint8)
+        if feature_mask.shape != a.shape:
+            raise ValueError("Feature mask must match the analysis raster")
+        if np.count_nonzero(feature_mask) < 64:
+            return dict(empty, reason="too little visible background")
+    permitted = feature_mask != 0 if feature_mask is not None else np.ones(a.shape, dtype=bool)
+    delta = float(np.abs(a[permitted].astype(float) - b[permitted]).mean() / 255.0)
     result = dict(empty, pixel_change=delta)
-    if min(float(a.std()), float(b.std())) < 3:
+    if min(float(a[permitted].std()), float(b[permitted].std())) < 3:
         return dict(result, reason="insufficient texture; uniform frames do not establish motion")
     if delta < .0005:
         return dict(result, status="measured", reason=None, rotation_radians_per_second=0.0,
                     log_scale_per_second=0.0, translation_xy_per_second=[0.0, 0.0],
                     deformation_per_second=0.0, stationary=True, tracking_support=1.0,
+                    affine_matrix=[[1., 0., 0.], [0., 1., 0.]],
                     method="near-identical textured rasters")
     try:
         import cv2
@@ -108,7 +117,8 @@ def _global_pair_motion(previous, current, dt, *, max_gap=.25):
         return dict(result, reason="OpenCV unavailable; install pixelcue[sequence]")
     h, w = a.shape
     points = cv2.goodFeaturesToTrack(a, maxCorners=240, qualityLevel=.015,
-                                    minDistance=max(3, min(w, h) // 40), blockSize=5)
+                                    minDistance=max(3, min(w, h) // 40), blockSize=5,
+                                    mask=feature_mask)
     if points is None or len(points) < 8:
         return dict(result, reason="too few trackable features")
     lk = dict(winSize=(21, 21), maxLevel=3,
@@ -147,6 +157,11 @@ def _global_pair_motion(previous, current, dt, *, max_gap=.25):
         return dict(result, reason="per-frame scale exceeds supported tracking range")
     centre = np.array([(w - 1) / 2, (h - 1) / 2, 1.0])
     displacement = matrix @ centre - centre[:2]
+    if not dense:
+        return dict(result, status="measured", reason=None,
+                    affine_matrix=matrix.tolist(), tracking_support=track_support,
+                    inlier_fraction=fit_support, spatial_coverage=coverage,
+                    method="background LK forward/backward + RANSAC similarity")
     # Dense flow residual on textured, non-border pixels. Forward/backward
     # disagreement rejects occlusions instead of calling them liquid motion.
     flow = cv2.calcOpticalFlowFarneback(a, b, None, .5, 3, 15, 3, 5, 1.2, 0)
@@ -163,6 +178,7 @@ def _global_pair_motion(previous, current, dt, *, max_gap=.25):
     deformation = (float(np.median(residual[valid])) / math.hypot(w, h) / dt
                    if valid.mean() > .03 else None)
     return dict(result, status="measured", reason=None,
+                affine_matrix=matrix.tolist(),
                 rotation_radians_per_second=float(math.atan2(matrix[1, 0], matrix[0, 0]) / dt),
                 log_scale_per_second=float(math.log(scale) / dt),
                 translation_xy_per_second=(displacement / [w, h] / dt).tolist(),
