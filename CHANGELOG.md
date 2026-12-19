@@ -1,3 +1,19 @@
+# 0.12.0.dev0 - development
+
+- Add sequential foot-placement analysis for human bipeds, quadrupeds and custom
+  tracked multi-foot observations. Select the beginning of the final stable
+  position in each stance, after landing, rolling or sliding has finished.
+- Return independent events with source frame indices, decoded PTS timestamps,
+  subject/foot tracking, source-sized footprint RLE, contours and explicit mask
+  evidence labels. Re-decode the selected original frame for its outline.
+- Add local YOLOX/RTMPose ONNX adapters, bounded source-bound observation replay,
+  camera compensation, per-foot stability, CLI mask export and the discoverable
+  `/v1/foot-placements` HTTP endpoint. Models never download implicitly.
+- Include synthetic biped/quadruped demonstrations and regression coverage for
+  settled timing, masks, source clocks, occlusion and API compatibility. Physical
+  load and hidden sole contact are not measured; real model accuracy remains to
+  be qualified on representative footage.
+
 # 0.11.0 - 2026-12-15
 
 - Pin the published VibeFlow 0.3.0 release; preserve per-producer named Socket.IO transport, face embeddings and bounded local previews.
