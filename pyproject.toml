@@ -53,7 +53,7 @@ pixelcue-color-picker = "pixelcue.color_picker:main"
 pixelcue-footprints = "pixelcue.footprint_cli:main"
 
 [project.urls]
-Homepage = "https://kieransimkin.co.uk/"
+Homepage = "https://kieransimkin.co.uk/danceflow/pixelcue/"
 "DanceFlow ecosystem" = "https://kieransimkin.co.uk/danceflow/"
 Repository = "https://github.com/kieransimkin/PixelCue"
 
