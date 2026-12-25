@@ -41,6 +41,7 @@ def analyse_media(
     max_frames=5,
     background="#ffffff",
     session_factory=None,
+    ocr_profile="document",
 ):
     """Inspect one local image or <=5 sparse video frames, without default models.
 
@@ -119,6 +120,7 @@ def analyse_media(
             background=background,
             prompt_profile="general",
             session_factory=session_factory,
+            ocr_profile=ocr_profile,
         )
         after = source_path.stat()
         if (before.st_size, before.st_mtime_ns, before.st_ino) != (
@@ -181,6 +183,7 @@ def main(argv=None):
     parser.add_argument("--max-edge", type=int, default=768)
     parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
     parser.add_argument("--allow-download", action="store_true")
+    parser.add_argument("--ocr-profile", choices=["document","screen","rapidocr","rapidocr-tight"], default="document")
     args = parser.parse_args(argv)
     result = analyse_media(**vars(args))
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))

@@ -47,7 +47,7 @@ def _transformer(name, image, checkpoint, allow_download, device, cache_dir=None
 
 def run_models(image, names, paths, *, allow_download=False, device="cpu", models_dir=None,
                ocr_profile="document"):
-    if ocr_profile not in {"document", "screen"}:
+    if ocr_profile not in {"document", "screen", "rapidocr", "rapidocr-tight"}:
         raise ValueError("Unknown OCR profile")
     unknown = set(names) - PROFILES.keys()
     if unknown:
@@ -63,7 +63,13 @@ def run_models(image, names, paths, *, allow_download=False, device="cpu", model
             "device": device, "dependencies": {n: _version(n) for n in ("torch", "transformers", "pytesseract")}}
         started = time.monotonic()
         try:
-            if name == "ocr":
+            if name == "ocr" and ocr_profile in {"rapidocr","rapidocr-tight"}:
+                from .ocr_rapid import read_neural_words
+                from .ocr import line_regions
+                if device != "cpu": raise ValueError("This pinned RapidOCR profile is CPU only")
+                words, revision = read_neural_words(image, root / "rapidocr", refine=ocr_profile=="rapidocr-tight")
+                receipt.update(status="completed", checkpoint="rapidocr-ppocrv6", dependencies={n: _version(n) for n in ("rapidocr","onnxruntime","opencv-python","numpy")}, result={"words": words, "lines": line_regions(words)}, resolved_revision=revision, ocr_profile=ocr_profile, score_kind="rapidocr_recognition_confidence")
+            elif name == "ocr":
                 import pytesseract
                 from .ocr import read_words, line_regions
                 words, passes = read_words(image, profile=ocr_profile)
