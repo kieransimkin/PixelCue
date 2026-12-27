@@ -228,7 +228,7 @@ def analyse_image(path, *, models=(), model_paths=None, allow_download=False,
     try:
         result = {"schema": "pixelcue.visual-analysis/1", "analysis_version": ANALYSIS_VERSION,
             "source": source, "measurements": measure_image(image),
-            "models": run_models(image, models, model_paths or {}, allow_download=allow_download, device=device, models_dir=models_dir),
+            "models": run_models(image, models, model_paths or {}, allow_download=allow_download, device=device, models_dir=models_dir, source=source),
             "limits": ["Measurements describe a composited, bounded analysis raster, not untouched source pixels.",
                 "One image does not establish recurring brand rules, lineage, intent, rights or audience response.",
                 "Motion, responsive behaviour, font identity, consent and actual legibility require separate evidence."]}

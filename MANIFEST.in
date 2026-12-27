@@ -17,3 +17,6 @@ recursive-include tests/fixtures *.jpg *.png
 
 include conftest.py .gitattributes
 recursive-include scripts *.ps1
+
+recursive-include src/pixelcue/layout_checkpoints *.json
+recursive-include tests/fixtures/layout_cart *.json

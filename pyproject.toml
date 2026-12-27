@@ -78,3 +78,6 @@ addopts = "--import-mode=importlib"
 
 [tool.setuptools.data-files]
 "share/pixelcue/branding" = ["docs/branding/logo.svg", "docs/branding/logo-monochrome.svg", "docs/branding/logo.png", "docs/branding/README.md"]
+
+[tool.setuptools.package-data]
+pixelcue = ["layout_checkpoints/*.json"]

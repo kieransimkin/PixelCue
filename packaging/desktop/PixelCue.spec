@@ -7,7 +7,8 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metada
 
 root = Path(SPECPATH).resolve().parents[1]
 resources = root / "build" / "desktop" / "resources"
-datas = [(str(resources), "resources")]
+datas = [(str(resources), "resources"),
+         (str(root / "src/pixelcue/layout_checkpoints"), "pixelcue/layout_checkpoints")]
 binaries = []
 hidden = (collect_submodules("pixelcue") + collect_submodules("thumbmoves")
           + collect_submodules("danceflow_vibeflow") + collect_submodules("socketio")

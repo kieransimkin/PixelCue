@@ -15,6 +15,7 @@ from .model_paths import project_models_dir
 from .cues import visual_discovered
 from .visual_analysis import ANALYSIS_VERSION, load_image, measure_image
 from .visual_models import PROFILES, PROMPTS, _version
+from .layout_specialists import LAYOUT_PROFILES
 from .vision_tasks import SPECIALIST_PROFILES, SpecialistSession
 
 BATCH_VERSION = "1.0.0"
@@ -165,7 +166,7 @@ def analyse_batch(paths, *, models=("clip", "blip"), keyword_models=(), model_pa
                     "prompt_profile": prompt_profile, "prompt_bank_sha256": prompt_digest(prompts)}
             started, session, failure = time.monotonic(), None, None
             try:
-                if name != "ocr":
+                if name != "ocr" and name not in LAYOUT_PROFILES:
                     session = session_factory(name, checkpoint, allow_download=allow_download,
                                               device=device, cache_dir=root/".cache"/"huggingface", prompts=prompts)
                 base["load_seconds"] = round(time.monotonic()-started, 3)
@@ -181,7 +182,11 @@ def analyse_batch(paths, *, models=("clip", "blip"), keyword_models=(), model_pa
                         receipt.update(status="unavailable", reason=failure)
                     else:
                         try:
-                            if name == "ocr":
+                            if name in LAYOUT_PROFILES:
+                                from .visual_models import run_models
+                                receipt = run_models(image, [name], model_paths, allow_download=allow_download,
+                                    device=device, models_dir=root, source=item["analysis"]["source"])[0]
+                            elif name == "ocr":
                                 # Optional, normally disabled for an abstract visualiser.
                                 from .visual_models import run_models
                                 receipt = run_models(image, ["ocr"], {}, models_dir=root,

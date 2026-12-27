@@ -1,0 +1,669 @@
+{
+  "hard-0.png": {
+    "name": "layout-cart-difficult",
+    "source_case": "layout-hard-holdout-925431-20",
+    "sha256": "b3cc289ea925952ccce1115874f177c5b21b08c72249f6529b8d15b549cb42d1",
+    "output": {
+      "disposition": "complete",
+      "reading_order": [
+        [
+          25,
+          25,
+          437,
+          348
+        ],
+        [
+          34,
+          34,
+          428,
+          85
+        ],
+        [
+          34,
+          94,
+          428,
+          339
+        ],
+        [
+          25,
+          364,
+          437,
+          665
+        ],
+        [
+          32,
+          371,
+          430,
+          424
+        ],
+        [
+          32,
+          431,
+          430,
+          658
+        ],
+        [
+          475,
+          309,
+          958,
+          663
+        ],
+        [
+          485,
+          319,
+          948,
+          371
+        ],
+        [
+          485,
+          381,
+          948,
+          653
+        ],
+        [
+          475,
+          27,
+          958,
+          293
+        ],
+        [
+          483,
+          35,
+          950,
+          85
+        ],
+        [
+          483,
+          93,
+          950,
+          285
+        ]
+      ],
+      "regions": [
+        {
+          "bbox": [
+            15,
+            15,
+            447,
+            675
+          ],
+          "label": "group",
+          "parent": null
+        },
+        {
+          "bbox": [
+            463,
+            15,
+            970,
+            675
+          ],
+          "label": "group",
+          "parent": null
+        },
+        {
+          "bbox": [
+            25,
+            25,
+            437,
+            348
+          ],
+          "digit": 1,
+          "label": "card",
+          "parent": [
+            15,
+            15,
+            447,
+            675
+          ]
+        },
+        {
+          "bbox": [
+            34,
+            34,
+            428,
+            85
+          ],
+          "label": "heading",
+          "parent": [
+            25,
+            25,
+            437,
+            348
+          ]
+        },
+        {
+          "bbox": [
+            34,
+            94,
+            428,
+            339
+          ],
+          "label": "body",
+          "parent": [
+            25,
+            25,
+            437,
+            348
+          ]
+        },
+        {
+          "bbox": [
+            41,
+            39,
+            69,
+            73
+          ],
+          "digit": 1,
+          "label": "badge",
+          "parent": [
+            34,
+            34,
+            428,
+            85
+          ]
+        },
+        {
+          "bbox": [
+            25,
+            364,
+            437,
+            665
+          ],
+          "digit": 2,
+          "label": "card",
+          "parent": [
+            15,
+            15,
+            447,
+            675
+          ]
+        },
+        {
+          "bbox": [
+            32,
+            371,
+            430,
+            424
+          ],
+          "label": "heading",
+          "parent": [
+            25,
+            364,
+            437,
+            665
+          ]
+        },
+        {
+          "bbox": [
+            32,
+            431,
+            430,
+            658
+          ],
+          "label": "body",
+          "parent": [
+            25,
+            364,
+            437,
+            665
+          ]
+        },
+        {
+          "bbox": [
+            40,
+            376,
+            68,
+            412
+          ],
+          "digit": 2,
+          "label": "badge",
+          "parent": [
+            32,
+            371,
+            430,
+            424
+          ]
+        },
+        {
+          "bbox": [
+            475,
+            309,
+            958,
+            663
+          ],
+          "digit": 3,
+          "label": "card",
+          "parent": [
+            463,
+            15,
+            970,
+            675
+          ]
+        },
+        {
+          "bbox": [
+            485,
+            319,
+            948,
+            371
+          ],
+          "label": "heading",
+          "parent": [
+            475,
+            309,
+            958,
+            663
+          ]
+        },
+        {
+          "bbox": [
+            485,
+            381,
+            948,
+            653
+          ],
+          "label": "body",
+          "parent": [
+            475,
+            309,
+            958,
+            663
+          ]
+        },
+        {
+          "bbox": [
+            494,
+            324,
+            522,
+            360
+          ],
+          "digit": 3,
+          "label": "badge",
+          "parent": [
+            485,
+            319,
+            948,
+            371
+          ]
+        },
+        {
+          "bbox": [
+            475,
+            27,
+            958,
+            293
+          ],
+          "digit": 4,
+          "label": "card",
+          "parent": [
+            463,
+            15,
+            970,
+            675
+          ]
+        },
+        {
+          "bbox": [
+            483,
+            35,
+            950,
+            85
+          ],
+          "label": "heading",
+          "parent": [
+            475,
+            27,
+            958,
+            293
+          ]
+        },
+        {
+          "bbox": [
+            483,
+            93,
+            950,
+            285
+          ],
+          "label": "body",
+          "parent": [
+            475,
+            27,
+            958,
+            293
+          ]
+        },
+        {
+          "bbox": [
+            489,
+            40,
+            518,
+            72
+          ],
+          "digit": 4,
+          "label": "badge",
+          "parent": [
+            483,
+            35,
+            950,
+            85
+          ]
+        }
+      ]
+    }
+  },
+  "hard-1.png": {
+    "name": "layout-cart-difficult",
+    "source_case": "layout-hard-holdout-925431-27",
+    "sha256": "65e64dd0e2b61123379bed2be14fc2032c037afc94a8a387df0c2a03a518d2b4",
+    "output": {
+      "disposition": "abstain",
+      "reading_order": [],
+      "regions": []
+    }
+  },
+  "medium-0.png": {
+    "name": "layout-cart-medium",
+    "source_case": "layout-medium-holdout-832331-86",
+    "sha256": "7aee599810eb071580a534e651c2651dbf1b4bc5f4b3ac6e4764276ee39336a6",
+    "output": {
+      "disposition": "complete",
+      "reading_order": [
+        [
+          22,
+          22,
+          369,
+          300
+        ],
+        [
+          30,
+          30,
+          361,
+          58
+        ],
+        [
+          30,
+          66,
+          361,
+          292
+        ],
+        [
+          22,
+          319,
+          369,
+          582
+        ],
+        [
+          33,
+          330,
+          358,
+          355
+        ],
+        [
+          33,
+          366,
+          358,
+          571
+        ],
+        [
+          387,
+          22,
+          664,
+          292
+        ],
+        [
+          396,
+          31,
+          655,
+          60
+        ],
+        [
+          396,
+          69,
+          655,
+          283
+        ],
+        [
+          387,
+          311,
+          664,
+          582
+        ],
+        [
+          397,
+          321,
+          654,
+          343
+        ],
+        [
+          397,
+          353,
+          654,
+          572
+        ]
+      ],
+      "regions": [
+        {
+          "bbox": [
+            22,
+            22,
+            369,
+            300
+          ],
+          "label": "card",
+          "parent": null
+        },
+        {
+          "bbox": [
+            30,
+            30,
+            361,
+            58
+          ],
+          "label": "heading",
+          "parent": [
+            22,
+            22,
+            369,
+            300
+          ]
+        },
+        {
+          "bbox": [
+            30,
+            66,
+            361,
+            292
+          ],
+          "label": "body",
+          "parent": [
+            22,
+            22,
+            369,
+            300
+          ]
+        },
+        {
+          "bbox": [
+            22,
+            319,
+            369,
+            582
+          ],
+          "label": "card",
+          "parent": null
+        },
+        {
+          "bbox": [
+            33,
+            330,
+            358,
+            355
+          ],
+          "label": "heading",
+          "parent": [
+            22,
+            319,
+            369,
+            582
+          ]
+        },
+        {
+          "bbox": [
+            33,
+            366,
+            358,
+            571
+          ],
+          "label": "body",
+          "parent": [
+            22,
+            319,
+            369,
+            582
+          ]
+        },
+        {
+          "bbox": [
+            387,
+            22,
+            664,
+            292
+          ],
+          "label": "card",
+          "parent": null
+        },
+        {
+          "bbox": [
+            396,
+            31,
+            655,
+            60
+          ],
+          "label": "heading",
+          "parent": [
+            387,
+            22,
+            664,
+            292
+          ]
+        },
+        {
+          "bbox": [
+            396,
+            69,
+            655,
+            283
+          ],
+          "label": "body",
+          "parent": [
+            387,
+            22,
+            664,
+            292
+          ]
+        },
+        {
+          "bbox": [
+            387,
+            311,
+            664,
+            582
+          ],
+          "label": "card",
+          "parent": null
+        },
+        {
+          "bbox": [
+            397,
+            321,
+            654,
+            343
+          ],
+          "label": "heading",
+          "parent": [
+            387,
+            311,
+            664,
+            582
+          ]
+        },
+        {
+          "bbox": [
+            397,
+            353,
+            654,
+            572
+          ],
+          "label": "body",
+          "parent": [
+            387,
+            311,
+            664,
+            582
+          ]
+        }
+      ]
+    }
+  },
+  "medium-1.png": {
+    "name": "layout-cart-medium",
+    "source_case": "layout-medium-holdout-832331-7",
+    "sha256": "e97ffe026b8d60742c26e18e0cd673d9d13b58415d35fb880328b77f3a89a3ce",
+    "output": {
+      "disposition": "abstain",
+      "reading_order": [],
+      "regions": []
+    }
+  },
+  "simple-0.png": {
+    "name": "layout-cart-easy",
+    "source_case": "layout-simple-holdout-741431-345",
+    "sha256": "e7b7c669b91a9cdc5474f6647059fb45b46d4afa67eb5342f3ed8a47c81209a7",
+    "output": {
+      "reading_order": [
+        "header_band",
+        "left_rail",
+        "content_panel",
+        "right_rail"
+      ],
+      "regions": [
+        {
+          "bbox": [
+            20,
+            20,
+            485,
+            79
+          ],
+          "label": "header_band"
+        },
+        {
+          "bbox": [
+            20,
+            87,
+            123,
+            444
+          ],
+          "label": "left_rail"
+        },
+        {
+          "bbox": [
+            131,
+            87,
+            379,
+            444
+          ],
+          "label": "content_panel"
+        },
+        {
+          "bbox": [
+            387,
+            87,
+            485,
+            444
+          ],
+          "label": "right_rail"
+        }
+      ]
+    }
+  }
+}

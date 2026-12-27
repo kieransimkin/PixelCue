@@ -8,9 +8,11 @@ import json
 
 from .model_paths import project_models_dir
 from .vision_tasks import SPECIALIST_PROFILES
+from .layout_specialists import LAYOUT_PROFILES, SPECS, infer_layout
 
 PROFILES = {
     **SPECIALIST_PROFILES,
+    **LAYOUT_PROFILES,
     "clip": {"checkpoint": "openai/clip-vit-base-patch32", "task": "prompt-relative visual language similarity"},
     "dinov2": {"checkpoint": "facebook/dinov2-small", "task": "visual embedding for reference comparison"},
     "blip": {"checkpoint": "Salesforce/blip-image-captioning-base", "task": "scene caption hypothesis"},
@@ -46,7 +48,7 @@ def _transformer(name, image, checkpoint, allow_download, device, cache_dir=None
 
 
 def run_models(image, names, paths, *, allow_download=False, device="cpu", models_dir=None,
-               ocr_profile="document"):
+               ocr_profile="document", source=None):
     if ocr_profile not in {"document", "screen", "rapidocr", "rapidocr-tight"}:
         raise ValueError("Unknown OCR profile")
     unknown = set(names) - PROFILES.keys()
@@ -63,7 +65,16 @@ def run_models(image, names, paths, *, allow_download=False, device="cpu", model
             "device": device, "dependencies": {n: _version(n) for n in ("torch", "transformers", "pytesseract")}}
         started = time.monotonic()
         try:
-            if name == "ocr" and ocr_profile in {"rapidocr","rapidocr-tight"}:
+            if name in LAYOUT_PROFILES:
+                if name in paths or device != "cpu":
+                    raise ValueError("Bundled layout profiles require CPU and do not accept checkpoint overrides")
+                result = infer_layout(name, image, source=source)
+                receipt.update(status="completed" if result["disposition"] == "complete" else "abstained",
+                    checkpoint=LAYOUT_PROFILES[name]["checkpoint"], resolved_revision=SPECS[name][3],
+                    result=result, model_type="pinned-cart", dependencies={n: _version(n) for n in ("Pillow", "numpy")})
+                if result["disposition"] == "abstain":
+                    receipt["reason"] = result["reason"]
+            elif name == "ocr" and ocr_profile in {"rapidocr","rapidocr-tight"}:
                 from .ocr_rapid import read_neural_words
                 from .ocr import line_regions
                 if device != "cpu": raise ValueError("This pinned RapidOCR profile is CPU only")
@@ -99,7 +110,7 @@ def install_models(names, *, models_dir=None):
     import hashlib
     from huggingface_hub import HfApi, snapshot_download
     root = project_models_dir(models_dir)
-    if set(names) - (PROFILES.keys() - {"ocr"}):
+    if set(names) - (PROFILES.keys() - {"ocr"} - LAYOUT_PROFILES.keys()):
         raise ValueError("Unknown neural profile; OCR uses a separate Tesseract installation")
     installed = []
     for name in dict.fromkeys(names):
@@ -127,7 +138,7 @@ def install_models(names, *, models_dir=None):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Explicitly install selected PixelCue visual models into project-local models/")
-    parser.add_argument("models", nargs="+", choices=sorted(PROFILES.keys() - {"ocr"}))
+    parser.add_argument("models", nargs="+", choices=sorted(PROFILES.keys() - {"ocr"} - LAYOUT_PROFILES.keys()))
     parser.add_argument("--models-dir", type=Path, default=None)
     args = parser.parse_args()
     for receipt in install_models(args.models, models_dir=args.models_dir):

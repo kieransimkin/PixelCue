@@ -48,3 +48,29 @@ Optional real-interface tests use tiny randomly initialised local CLIP, DINOv2 a
 - This analysis route does not use PixelCue's persistent scan cache. Each explicit request is recomputed; keyword tagger reuse stays within the existing keyword service.
 
 Adapter references: [CLIP](https://huggingface.co/docs/transformers/model_doc/clip), [DINOv2](https://huggingface.co/docs/transformers/model_doc/dinov2), [BLIP](https://huggingface.co/docs/transformers/model_doc/blip). These interfaces do not establish accuracy on campaign artwork.
+
+## Qualified synthetic raster layout specialists
+
+The existing `analyse_image`, `analyse_batch`, `POST /v1/analysis`, media API and `python -m pixelcue.media_analysis` model selectors accept three explicitly requested CPU-only bundled models:
+
+| Profile | Original synthetic family, width × height envelope | Independent heldout replay |
+|---|---|---:|
+| `layout-cart-easy` | Flat dashboard, 480–780 × 340–540 | 563/563 |
+| `layout-cart-medium` | Two-column nested cards, 650–900 × 520–740 | 110/110 |
+| `layout-cart-difficult` | Irregular grouped cards with seven-segment order badges, 800–1020 × 650–880 | 53/53 |
+
+```shell
+python -m pixelcue.media_analysis tests/fixtures/layout_cart/hard-0.png --models layout-cart-difficult --device cpu --max-edge 1024
+```
+
+Use only on the specified family of opaque, original-size single-frame RGB rasters with a flat four-colour drawing palette. The model cannot establish that an arbitrary image belongs to this family, so selecting it explicitly asserts the family; the size, palette, border, hierarchy and badge guards reject some out-of-domain or ambiguous inputs. Resized inputs, general screenshots, arbitrary documents, natural photographs, OCR of arbitrary text, and user-interface actions are outside qualification. Default behaviour remains unchanged. No runtime downloads or checkpoint overrides are accepted, and GPU requests do not silently fall back to CPU.
+
+Results use `disposition: complete|abstain`, `regions` with half-open pixel `bbox` coordinates in `analysis_raster`, exact parent bbox references for nested models, and `reading_order` (role labels for dashboards, ordered region boxes for nested layouts). `status: abstained` means no usable layout was returned, not that the image is empty. Continue ordinary measurements or request a general model separately. An in-scope completed empty result contains no regions. The returned `qualification` scope and SHA-256 identifiers bind the trained checkpoint and archive. The difficult model interprets only its known six seven-segment badge digits and does not perform general OCR.
+
+Provenance: Synsphere/Potbot benchmark evidence directories `2026-12-27-cloud-layout-simple-dashboard-raster-cart`, `2026-12-27-cloud-layout-medium-nested-cards-raster-cart`, and `2026-12-27-cloud-layout-difficult-irregular-numbered-raster-cart`. Each archive includes original generated rasters, train/dev/screen/holdout specifications, source, serialized decision trees, predictions and independent audit. PixelCue packages the exact JSON checkpoints (verified at load) and ports the region/glyph/scene inference to NumPy/Pillow with equivalent 4-connected extraction rather than adding a training runtime dependency. Five small unmodified synthetic raster fixtures are included for regression; full original archives remain in Potbot. To replay independently, run with an installed PixelCue or `PYTHONPATH=src`:
+
+```shell
+python scripts/replay_layout_qualification.py PATH/simple-layout-qualified-evidence.zip PATH/medium-layout-qualified-evidence.zip PATH/hard-layout-qualified-evidence.zip
+```
+
+The script verifies archive identity, each original raw PNG SHA, then compares the actual production model output to each archived holdout prediction. The independent original audits verified exact boxes/hierarchy/order; this replay checks that the production port preserves those results. Synthetic coverage is not a claim of generalisation to real web pages or arbitrary UI layouts.

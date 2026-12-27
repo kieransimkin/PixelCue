@@ -219,7 +219,7 @@ All downloaded models and model-specific caches default to the owning project's 
 
 PixelCue now owns reusable bounded image measurements and explicit visual-model adapters for visual-language tools such as [PrismMoves](https://github.com/kieransimkin/PrismMoves). No separate PrismMoves analysis engine is needed.
 
-`POST /v1/analysis` accepts a server-local `path`, optional `models` (`clip`, `dinov2`, `blip`, `ocr`, `rtdetr`, `mobilenet`, `layout`), `model_paths`, `keyword_models` (existing PixelCue VLM profiles), `max_edge` (32–2048, default 768), `background` (`#RRGGBB`, default white), `device` (`cpu`, `cuda`, `mps`) and `allow_download` (default false). `/health.visual_analysis` advertises the route and model names. The existing bare-list `/v1/keywords` and Socket.IO contracts remain unchanged.
+`POST /v1/analysis` accepts a server-local `path`, optional `models` (`clip`, `dinov2`, `blip`, `ocr`, `rtdetr`, `mobilenet`, `layout`, `layout-cart-easy`, `layout-cart-medium`, `layout-cart-difficult`), `model_paths`, `keyword_models` (existing PixelCue VLM profiles), `max_edge` (32–2048, default 768), `background` (`#RRGGBB`, default white), `device` (`cpu`, `cuda`, `mps`) and `allow_download` (default false). `/health.visual_analysis` advertises the route and model names. The existing bare-list `/v1/keywords` and Socket.IO contracts remain unchanged.
 
 ```python
 from pixelcue.visual_service import VisualAnalysisService, compare_profiles
@@ -231,6 +231,8 @@ print(profile["measurements"]["colour"]["palette"])
 ```
 
 The `pixelcue.visual-analysis/1` receipt includes exact file hash, oriented source/analysis dimensions, alpha/ICC treatment, approximate Lab palette, hue/saturation and linear luminance, entropy, LBP/GLCM texture, edges/orientations/mirror errors, spatial grid, Fourier bands and spectral-residual signal novelty. Optional CLIP prompt comparisons, DINOv2 embeddings, BLIP captions and OCR hypotheses retain their own model/dependency receipts and failures. `compare_profiles([...])` provides axis-specific distances and exact duplicate/analysis-raster matches without inventing a brand score. Embedded ICC conversion failures are disclosed; animated images use frame zero only. See [visual analysis methods and limits](docs/visual-analysis.md).
+
+**Opt-in qualified raster layout models:** `layout-cart-easy` (flat dashboard), `layout-cart-medium` (two-column nested cards), `layout-cart-difficult` (irregular card groups with seven-segment order badges). These bundled CPU CART models are selected using the existing visual `models` option, not automatically applied to photographs or screenshots. They use original-size, opaque, flat four-colour synthetic rasters only; general OCR and arbitrary UI layout still require other tools. Use `max_edge=1024` to avoid resizing the qualified inputs. See the [scope, coordinates, provenance and replay instructions](docs/visual-analysis.md#qualified-synthetic-raster-layout-specialists).
 
 Neural adapters use local cached weights unless `allow_download=True` is explicitly supplied; remote custom model code is disabled. OCR additionally needs `pip install 'pixelcue[analysis]'` and a Tesseract executable. To reuse the existing keyword taggers, supply a `KeywordExtractionService` to `VisualAnalysisService`; the HTTP route does this automatically. Existing taggers may download on first use, so `keyword_models` are not invoked unless download consent is explicit. No face analysis, training, hosted inference or automatic media scan is part of this route.
 
