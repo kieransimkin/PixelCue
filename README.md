@@ -1147,3 +1147,7 @@ PixelCue uses `danceflow-vibeflow==0.3.0` to publish discoveries to the shared a
 ## Repository and test hygiene
 
 Use `python scripts/check_checkout.py` and `pwsh -File scripts/Invoke-Tests.ps1 -FullSuite` (or focused test paths). Scratch, cache and cleanup behavior are described in [repository hygiene](docs/repository-hygiene.md). The installer and archive sampler share the same checked temporary-storage helper.
+
+### Foot placement analysis progress
+
+The foot placement CLI reports hashing, model/observation setup, decoding, mask extraction and output stages on stderr, with elapsed-time heartbeats during blocking work. Frame counts reflect actual processing, not an estimated percentage; JSON stdout remains unchanged. Embedded callers can pass the optional `progress` callback to `analyse_foot_placements`.
