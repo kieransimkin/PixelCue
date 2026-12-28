@@ -141,3 +141,29 @@ def test_cli_model_paths_are_named_and_do_not_allow_duplicates(monkeypatch, caps
     capsys.readouterr()
     with pytest.raises(SystemExit):
         footprint_cli.main(["walk.mkv", "--model-path", "detector=a", "--model-path", "detector=b"])
+
+
+def test_cli_footprint_progress_is_stderr_only(monkeypatch, capsys):
+    def analyse(**kwargs):
+        before = capsys.readouterr()
+        assert "Preparing footprint analysis" in before.err
+        kwargs["progress"]("Loading pose backend")
+        kwargs["progress"]("Analysing video: 12 frames analysed")
+        return receipt()
+    monkeypatch.setattr(footprint_cli, "analyse_foot_placements", analyse)
+    assert footprint_cli.main(["private-walk.mkv"]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["status"] == "completed"
+    assert "Loading pose backend" in captured.err
+    assert "12 frames analysed" in captured.err
+    assert "private-walk" not in captured.err
+
+
+def test_footprint_heartbeat_stops_on_exit(capsys):
+    import time
+    with footprint_cli._progress_reporter(interval=0.01) as progress:
+        progress("Loading model")
+        time.sleep(0.04)
+    assert capsys.readouterr().err.count("Loading model") >= 2
+    time.sleep(0.03)
+    assert not capsys.readouterr().err
