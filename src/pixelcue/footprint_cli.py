@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import threading
+import time
 
 import numpy as np
 from PIL import Image
@@ -130,6 +132,36 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+@contextmanager
+def _progress_reporter(interval=10):
+    """Report the current phase while a decoder, model or disk operation blocks."""
+    started = time.monotonic()
+    stopped = threading.Event()
+    lock = threading.Lock()
+    phase = "Preparing footprint analysis"
+
+    def emit(message=None):
+        nonlocal phase
+        with lock:
+            if message is not None:
+                phase = message
+            print(f"PixelCue: {phase} ({time.monotonic()-started:.1f}s elapsed)",
+                  file=sys.stderr, flush=True)
+
+    def heartbeat():
+        while not stopped.wait(interval):
+            emit()
+
+    emit()
+    thread = threading.Thread(target=heartbeat, daemon=True)
+    thread.start()
+    try:
+        yield emit
+    finally:
+        stopped.set()
+        thread.join()
+
+
 def main(argv=None) -> int:
     parser = build_parser()
     options = vars(parser.parse_args(argv))
@@ -153,14 +185,18 @@ def main(argv=None) -> int:
             raise ValueError("--masks-dir must be new or empty to avoid mixing analysis runs")
         # Third-party ONNX adapters may log model setup to stdout. Preserve a
         # machine-readable JSON stream when this command is used in a pipeline.
-        with redirect_stdout(sys.stderr):
-            result = analyse_foot_placements(**options)
-        if masks_dir is not None:
-            result["exports"] = export_masks(result, masks_dir)
-        if output is not None:
-            _atomic_json(output, result)
-        else:
-            print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+        with _progress_reporter() as progress:
+            with redirect_stdout(sys.stderr):
+                result = analyse_foot_placements(**options, progress=progress)
+            if masks_dir is not None:
+                progress(f"Exporting {len(result['placements'])} placement masks")
+                result["exports"] = export_masks(result, masks_dir)
+            if output is not None:
+                progress("Writing JSON receipt")
+                _atomic_json(output, result)
+            else:
+                print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+            progress(f"Analysis returned: {result['status']}")
         return 0 if result["status"] == "completed" else 2
     except (OSError, ValueError, ImportError, RuntimeError) as error:
         print(f"PixelCue foot placements: {error}", file=sys.stderr)
