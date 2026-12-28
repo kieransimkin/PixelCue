@@ -209,7 +209,7 @@ def analyse_foot_placements(path, *, pose_backend='auto', models_dir=None,
                            min_swing_frames=2, max_gap_frames=2,
                            confidence_threshold=.35, contact_speed_threshold=.025,
                            release_speed_threshold=.06, max_events=10000,
-                           camera_motion=True, ground_roi=None, observations_path=None):
+                           camera_motion=True, ground_roi=None, observations_path=None, progress=None):
     """Return a chronological ``placements`` list with same-frame footprint masks.
 
     ``start_frame`` is inclusive and ``end_frame`` exclusive, both zero-based
@@ -217,6 +217,10 @@ def analyse_foot_placements(path, *, pose_backend='auto', models_dir=None,
     Stance position is only confirmed after ``min_contact_frames``; the event's
     index points back to the beginning of its final stable plateau.
     """
+    def report(message):
+        if progress is not None:
+            progress(message)
+
     _integer(max_frames, 'max_frames', 1, MAX_FRAMES)
     _integer(start_frame, 'start_frame', 0, 1800000)
     if end_frame is not None:
@@ -256,8 +260,10 @@ def analyse_foot_placements(path, *, pose_backend='auto', models_dir=None,
     if not source_path.is_file() or before.st_size > MAX_VIDEO_BYTES:
         raise ValueError('Expected one local video of at most 2 GiB')
     started = time.monotonic()
+    report('Hashing source video')
     with source_path.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    report('Opening video decoder')
     import av
     try:
         container = av.open(str(source_path))
@@ -308,9 +314,11 @@ def analyse_foot_placements(path, *, pose_backend='auto', models_dir=None,
         if ground_roi is not None and any(x<0 or x>=source['width'] or y<0 or y>=source['height'] for x,y in ground_roi):
             raise ValueError('ground_roi must lie inside the decoded source raster')
         if pose_backend == 'observations':
+            report('Loading source-bound observations')
             frames = _load_observations(observations_path, source)
             result['backend']['contact_source'] = 'caller supplied observations bound to source hash'
         else:
+            report('Loading pose backend')
             try:
                 backend = make_pose_backend(pose_backend, models_dir=models_dir,
                                             model_paths=model_paths, device=device)
@@ -319,8 +327,14 @@ def analyse_foot_placements(path, *, pose_backend='auto', models_dir=None,
                 issues.append(str(error))
                 return result
             result['backend'].update(getattr(backend, 'metadata', {}))
+        report('Analysing video frames')
+        next_report = time.monotonic() + 10
         try:
             for index, frame in enumerate(container.decode(stream)):
+                now = time.monotonic()
+                if now >= next_report:
+                    report(f'Analysing video: {coverage["analysed_frames"]} frames analysed, {coverage["decoded_frames"]} decoded')
+                    next_report = now + 10
                 coverage['decoded_frames'] += 1
                 if index < start_frame:
                     continue
@@ -423,9 +437,15 @@ def analyse_foot_placements(path, *, pose_backend='auto', models_dir=None,
     for event in events:
         by_frame.setdefault(event['frame_index'], []).append(event)
     if by_frame:
+        report(f'Extracting masks from {len(by_frame)} original placement frames')
+        next_report = time.monotonic() + 10
         maximum = max(by_frame)
         with av.open(str(source_path)) as mask_container:
             for index, frame in enumerate(mask_container.decode(video=0)):
+                now = time.monotonic()
+                if now >= next_report:
+                    report(f'Extracting masks: {len(result["placements"])} placements processed, source frame {index}')
+                    next_report = now + 10
                 if index > maximum:
                     break
                 if index not in by_frame:
